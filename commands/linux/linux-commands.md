@@ -1,4 +1,4 @@
-compress and uncompress file
+# compress and uncompress file
 ```bash
 tar -[parameters] [target] [region] 
 tar -[parameters] [region]
@@ -11,16 +11,14 @@ parameters:
 -z: with gzip
 -j: with bzip2
 
-
 zip -r [target] [region、file1、file2]
 unzip [region]  -d [targetdir]
 ```
 
-linux's profile and bashrc
+# linux's profile and bashrc
 ```bash
 ~/.bashrc  # will be used when you open a new terminal
 ~/.profile  # will be used when you login
-
 /etc/profile  # will be used when you login
 /etc/bash.bashrc # it is the bashrc file of the system
 ```
