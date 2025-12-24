@@ -22,3 +22,9 @@ unzip [region]  -d [targetdir]
 /etc/profile  # will be used when you login
 /etc/bash.bashrc # it is the bashrc file of the system
 ```
+
+# linux manual and help
+```bash
+man [command] # show the manual of the command
+help [command] # show the help of the command
+```
