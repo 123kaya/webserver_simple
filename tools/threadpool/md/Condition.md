@@ -43,25 +43,35 @@ void ConditionVariable::wait(UniqueLock& lock, Predicate pred) {
 ## 相对超时等待和绝对超时等待
 目前未测试正确性，待测试
 ```c++
+// 超时等待（相对时间）
 template<typename Rep, typename Period>
-bool ConditionVariable::wait_for(UniqueLock& lock, 
-                                 const std::chrono::duration<Rep, Period>& rel_time) {
+inline bool wait_for(UniqueLock& lock, 
+                     const std::chrono::duration<Rep, Period>& rel_time) {
     // 使用系统时钟计算绝对超时时间
     auto timeout = std::chrono::system_clock::now() + rel_time;
     return wait_until(lock, timeout);
 }
 
+// 超时等待（绝对时间）
 template<typename Clock, typename Duration>
-bool ConditionVariable::wait_until(UniqueLock& lock,
-                                   const std::chrono::time_point<Clock, Duration>& timeout_time) {
+inline bool wait_until(UniqueLock& lock,
+                       const std::chrono::time_point<Clock, Duration>& timeout_time) {
     if (!lock.owns_lock()) {
         throw std::system_error(EPERM, std::system_category(),
                                "UniqueLock does not own the mutex");
     }
     
-    // 转换为系统时钟的时间点（如果需要）
-    auto sys_timeout = std::chrono::time_point_cast<std::chrono::system_clock::duration>(
-        timeout_time - Clock::now() + std::chrono::system_clock::now());
+    // 安全地转换为系统时钟
+    auto sys_timeout = convert_to_system_clock(timeout_time);
+    
+    // 检查是否已经超时
+    auto now_sys = std::chrono::system_clock::now();
+    if (sys_timeout <= now_sys) {
+        /**
+         * sys_timeout 是超时时间点，now_sys 是当前系统时间点
+         */
+        return false;
+    }
     
     timespec ts = to_timespec(sys_timeout);
     
@@ -74,6 +84,7 @@ bool ConditionVariable::wait_until(UniqueLock& lock,
     }
     return true;  // 被唤醒
 }
+
 ```
 1. wait_for: 接受相对时间（duration），表示从现在开始的等待时长
 2. wait_until: 接受绝对时间（time_point），表示等待到的具体时间点

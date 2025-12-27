@@ -1,5 +1,7 @@
 #ifndef THREADPOOL_H_
 #define THREADPOOL_H_
+
+#include <iostream>
 #include <random>
 
 #include <stdio.h>
@@ -12,7 +14,7 @@
 #include "ConditionVariable.h"
 #include <thread>
 
-const int TASK_MAX_THRESHOLD = 1024;
+const int TASK_MAX_THRESHOLD = 3;
 /***********************************任务 */
 //任务抽象基类
 class Task
@@ -132,7 +134,13 @@ void ThreadPool::submitTask(std::shared_ptr<Task> sp)
      * wait_for --- 其功能无误后再使用
      * 用户提交任务，若阻塞时长大于1s，则应当向用户返回错误提示
      */
-    notFull_.wait(lock, [&]()->bool { return taskQue_.size() < (size_t)taskQueMaxThreshold_; });
+    bool ret =notFull_.wait_for(lock, 
+                                std::chrono::seconds(1), 
+                                [&]()->bool { return taskQue_.size() < (size_t)taskQueMaxThreshold_; });
+    if (!ret) {
+        std::cout << "submitTask failed, task que is full" << std::endl;
+    }
+    //notFull_.wait(lock, [&]()->bool { return taskQue_.size() < (size_t)taskQueMaxThreshold_; });
 
     // 如果有空余，则把任务放入队列
     taskQue_.emplace(sp);
@@ -174,8 +182,13 @@ void ThreadPool::threadFunc()
             //1. 获取锁
             UniqueLock lock(taskQueMtx_);
 
+            // 打印信息
+            std::cout << "thread " << std::this_thread::get_id() << " is waiting" << std::endl;
+
             //2. 等待任务队列不为空
             notEmpty_.wait(lock, [&]()->bool {return taskQue_.size() > 0;});
+
+            std::cout << "thread " << std::this_thread::get_id() << " has got task" << std::endl;
 
             //若不空，则取出任务，执行任务
             task = taskQue_.front();
