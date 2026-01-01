@@ -38,3 +38,15 @@ dpkg -r [package] # uninstall the package
 apt remove [package] # uninstall the package
 apt autoremove # remove the unused packages
 ```
+
+# 系统信息
+```bash
+lsb_release -a # show the linux distribution information
+uname -a # show the system information
+
+lscpu # show the cpu information
+free -h # show the memory information
+df -h # show the disk information
+lspci # show the pci information
+lsusb # usb 
+```
