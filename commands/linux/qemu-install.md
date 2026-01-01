@@ -12,3 +12,8 @@ make
 
 apt install qemu-system
 ```
+
+uninstall vmware
+```bash
+sudo vmware-installer -u vmware-workstation
+```

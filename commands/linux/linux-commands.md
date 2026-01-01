@@ -28,3 +28,13 @@ unzip [region]  -d [targetdir]
 man [command] # show the manual of the command
 help [command] # show the help of the command
 ```
+
+# linux uninstall
+```bash
+dpkg --list | grep [package] # check the package is installed
+apt list --installed | grep [package] # check the package is installed
+
+dpkg -r [package] # uninstall the package
+apt remove [package] # uninstall the package
+apt autoremove # remove the unused packages
+```
