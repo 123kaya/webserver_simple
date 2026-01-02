@@ -1,6 +1,7 @@
 # QEMU
 
 * [QEMU 安装](./qemu-install.md)
+* [QEMU 使用](./qemu-usage.md)
 
 # 常规
 

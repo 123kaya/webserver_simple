@@ -10,16 +10,14 @@ gdb main
 
 # 常用命令
 ```bash
-run # 启动程序
-
-break main # 在main函数中设置断点
+set args 1 2 3 # 设置程序的参数
 break 10 # 在第10行设置断点
-
-continue # 继续执行程序，直到下一个断点
-next # 单步执行，不进入函数
+run # 运行程序,程序运行到断点时停止
+continue # 继续运行程序，程序运行到断点时停止
+next # 单步执行，跳过函数
 step # 单步执行，进入函数
-print a # 打印变量a的值
-backtrace # 打印堆栈信息
+print a # 打印变量a的值， 也可以打印表达式或函数
+set var n = 10 # 设置变量n的值为10
 ```
 
 # 高级调试
