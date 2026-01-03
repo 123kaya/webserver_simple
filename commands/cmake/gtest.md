@@ -186,3 +186,5 @@ int main(int argc, char **argv) {
 }
 ```
 testing::InitGoogleTest() 函数解析命令行的 GoogleTest 标志，并删除所有识别的标志。这允许用户通过各种标志控制测试程序的行为.
+
+-lgtest_main 链接时，会自动调用内置的main函数，否则需要自己编写main函数。
