@@ -6,3 +6,4 @@
 # 常规
 
 * [Linux 常用命令](./linux-commands.md)
+* [管理桌面图标和快捷方式](./clean-desktop.md)

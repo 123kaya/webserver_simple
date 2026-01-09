@@ -37,6 +37,7 @@ apt list --installed | grep [package] # check the package is installed
 dpkg -r [package] # uninstall the package
 apt remove [package] # uninstall the package
 apt autoremove # remove the unused packages
+apt --fix-broken install # fix the broken packages
 ```
 
 # 系统信息

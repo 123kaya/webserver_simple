@@ -3,7 +3,12 @@
 cmake -S <dir> # 指定项目的根目录
 cmake -B <dir> # 指定构建目录，如果不指定，则默认在当前目录下创建build目录
 cmake --build <dir> # 在指定的构建目录中运行构建系统
+
+# 核心格式：-S 源码目录  -B 构建目录（编译产物存放在构建目录，不污染源码）
+cmake -S ./P0001 -B ./P0001_build
 ```
+源码根目录（必须包含 CMakeLists.txt）
+
 练习：
 ```bash
 cmake -B build # 将当前目录下的CMakeLists.txt生成到build目录下

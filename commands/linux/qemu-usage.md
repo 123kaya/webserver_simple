@@ -36,3 +36,29 @@ qemu-system-x86_64 -enable-kvm \
         user 模式表示使用 QEMU 的用户模式网络，这种模式不需要配置复杂的网络环境，但功能有限。
         hostfwd=tcp::2222-:22 表示将主机的 2222 端口转发到虚拟机的 22 端口（默认的 SSH 端口）。这意味着你可以通过主机的 2222 端口访问虚拟机的 SSH 服务。
 
+
+# 创建ARM环境
+## 创建硬件环境
+```bash
+dd if=/dev/zero of=flash.img bs=1M count=64
+```
+## QEMU 启动命令
+```bash
+qemu-system-arm \
+    -M vexpress-a9 \
+    -m 512MB \
+    -no-reboot \
+    -nographic \
+    -monitor telnet:127.0.0.1:1235,server,nowait \ 
+    -kernel testos.elf \
+    -sd sdcard.img,format=raw \ 
+    -serial stdio \
+```
+-M vexpress-a9： 指定模拟器使用的硬件平台为 vexpress-a9。
+-m 512MB： 指定模拟器使用的内存为 512MB。
+-no-reboot： 禁止模拟器重启。
+-nographic： 禁止图形界面。
+-monitor telnet:127.0.0.1:1235,server,nowait： 启用 telnet 监听器，监听 127.0.0.1:1235 端口，并以服务器模式运行。
+-kernel testos.elf： 指定内核镜像文件为 testos.elf。
+-sd sdcard.img,format=raw： 指定 SD 卡镜像文件为 sdcard.img，并以 raw 格式读取。
+-serial stdio： 将串口输出重定向到标准输出。
