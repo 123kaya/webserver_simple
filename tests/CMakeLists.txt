@@ -9,8 +9,7 @@ foreach(TEST_SOURCE ${TEST_SOURCES})
     get_filename_component(TEST_NAME ${TEST_SOURCE} NAME_WE)
 
     # 创建可执行文件
-    add_executable(${TEST_NAME} ${TEST_SOURCE}
-            common/ConditionVariable_test.cpp)
+    add_executable(${TEST_NAME} ${TEST_SOURCE})
 
     # 链接必要的库：gtest、gtest_main 和 pthread
     target_link_libraries(${TEST_NAME} gtest_main gtest pthread)
