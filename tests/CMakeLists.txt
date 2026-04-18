@@ -12,7 +12,7 @@ foreach(TEST_SOURCE ${TEST_SOURCES})
     add_executable(${TEST_NAME} ${TEST_SOURCE})
 
     # 链接必要的库：gtest、gtest_main 和 pthread
-    target_link_libraries(${TEST_NAME} gtest_main gtest pthread)
+    target_link_libraries(${TEST_NAME} GTest::gtest_main GTest::gtest pthread)
 
     # 添加测试到 CTest
     add_test(NAME ${TEST_NAME} COMMAND ${TEST_NAME})
