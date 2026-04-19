@@ -18,15 +18,20 @@ target_include_directories(webserver_lib
         ${PROJECT_SOURCE_DIR}/src
 )
 
+# ======================
+# ✅ 关闭 nlohmann json 隐式转换（安全规范）
+# ======================
+#set(nlohmann-json_IMPLICIT_CONVERSIONS OFF CACHE BOOL "Disable implicit conversions")
+
 # 链接 vcpkg 依赖
-find_package(nlohmann_json REQUIRED)
-find_package(spdlog REQUIRED)
-find_package(mysql-connector-cpp REQUIRED)
+#find_package(nlohmann_json CONFIG REQUIRED)
+#find_package(spdlog CONFIG REQUIRED)
+#find_package(unofficial-mysql-connector-cpp CONFIG REQUIRED)
 
 target_link_libraries(webserver_lib
         PUBLIC
-        nlohmann_json::nlohmann_json
-        spdlog::spdlog
-        mysql-connector-cpp
+        #nlohmann_json::nlohmann_json
+        #spdlog::spdlog
+        #unofficial::mysql-connector-cpp::connector
         pthread
 )

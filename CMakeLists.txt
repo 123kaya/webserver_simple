@@ -15,8 +15,9 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 include(/home/djw/vcpkg/scripts/buildsystems/vcpkg.cmake)
 
 # 加载子模块
-add_subdirectory(src)
+# add_subdirectory(src)
+include_directories(${PROJECT_SOURCE_DIR}/src)
+
+enable_testing()
 add_subdirectory(tests)
 
-# 启用测试：配置语言，而非解释性语言
-enable_testing()

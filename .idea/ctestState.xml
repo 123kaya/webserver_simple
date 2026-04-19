@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="CidrCTestProjectState">
+    <ctestState>
+      <lineNumber testId="path:tests/CMakeLists.txt test:ConditionVariable_test" value="17" />
+      <lineNumber testId="path:tests/CMakeLists.txt test:Mutex_test" value="17" />
+      <lineNumber testId="path:tests/CMakeLists.txt test:ThreadPool_test" value="17" />
+    </ctestState>
+  </component>
+</project>

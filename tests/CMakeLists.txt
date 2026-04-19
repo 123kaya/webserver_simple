@@ -1,4 +1,4 @@
-find_package(GTest REQUIRED)
+find_package(GTest CONFIG REQUIRED)
 
 # 收集所有测试文件
 file(GLOB_RECURSE TEST_SOURCES "*.cpp")
@@ -10,7 +10,7 @@ foreach(TEST_SOURCE ${TEST_SOURCES})
     # 链接核心库
     target_link_libraries(${TEST_NAME}
             PRIVATE
-            webserver_lib
+            # webserver_lib
             GTest::gtest_main
             GTest::gtest
             pthread
