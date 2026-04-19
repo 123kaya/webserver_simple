@@ -57,7 +57,7 @@
 ### 2.4 推荐补充依赖
 - **nlohmann-json**: JSON 序列化/解析
 - **prometheus-cpp**: Prometheus 客户端库，用于监控指标
-- **moodycamel-concurrentqueue**: 高性能并发队列
+- **concurrentqueue**: 高性能并发队列
 
 ### 2.5 数据与协议
 - 现阶段：HTTP/JSON（快速验证）

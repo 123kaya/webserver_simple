@@ -6,6 +6,9 @@
   "dependencies": [
     "gtest",
     "spdlog",
-    "brpc"
+    "brpc",
+    "nlohmann-json",
+    "prometheus-cpp",
+    "concurrentqueue"
   ]
 }
