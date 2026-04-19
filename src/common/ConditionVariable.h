@@ -9,6 +9,7 @@
 
 #include <cerrno>
 #include <chrono>
+#include <condition_variable>  // For std::cv_status
 #include <ctime>
 #include <limits>
 #include <system_error>
@@ -16,6 +17,9 @@
 #include "Mutex.h"
 
 namespace rpc_gateway::common {
+
+// Remove custom cv_status enum - use std::cv_status instead
+// enum class cv_status { no_timeout, timeout };
 
 class ConditionVariable final {
  public:
