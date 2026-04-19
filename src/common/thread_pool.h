@@ -12,8 +12,8 @@
 #include <queue>
 #include <vector>
 
-#include "ConditionVariable.h"
-#include "Mutex.h"
+#include "condition_variable.h"
+#include "mutex.h"
 
 namespace webserver::common {
 
