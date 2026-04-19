@@ -60,7 +60,7 @@ TEST(ThreadPoolTest, TaskExecutionOrder) {
   std::vector<int> results;
   Print printer("Ordered: ");
 
-  for (int i = 0; i < 10; ++i) {
+  for (int i = 0; i < 20; ++i) {
     pool.submit([i, &results, &printer]() {
       printer.print(char('A' + i));
       results.push_back(i);
@@ -68,8 +68,8 @@ TEST(ThreadPoolTest, TaskExecutionOrder) {
   }
 
   pool.wait();
-  EXPECT_EQ(results.size(), 10);
-  for (int i = 0; i < 10; ++i) {
+  EXPECT_EQ(results.size(), 20);
+  for (int i = 0; i < 20; ++i) {
     EXPECT_EQ(results[i], i);
   }
 }
