@@ -2,8 +2,8 @@
 // Created by djw on 4/18/26.
 //
 
-#ifndef RPC_GATEWAY_THREADPOOL_H
-#define RPC_GATEWAY_THREADPOOL_H
+#ifndef WEBSERVER_THREADPOOL_H
+#define WEBSERVER_THREADPOOL_H
 
 #include <pthread.h>
 
@@ -15,7 +15,7 @@
 #include "ConditionVariable.h"
 #include "Mutex.h"
 
-namespace rpc_gateway::common {
+namespace webserver::common {
 
 class ThreadPool final {
  public:
@@ -117,5 +117,5 @@ class ThreadPool final {
 
 }  // namespace rpc_gateway::common
 
-#endif  // RPC_GATEWAY_THREADPOOL_H
+#endif  // WEBSERVER_THREADPOOL_H
 

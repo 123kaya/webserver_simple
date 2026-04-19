@@ -1,14 +1,16 @@
 {
   "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
-  "name": "rpc-gateway",
+  "name": "high-performance-webserver",
   "version-string": "1.0.0",
   "builtin-baseline": "a42af01b72c28a8e1d7b48107b33e4f286a55ef6",
   "dependencies": [
-    "gtest",
-    "spdlog",
-    "brpc",
     "nlohmann-json",
+    "spdlog",
+    "gtest",
+    "mysql-connector-cpp",
+    "openssl",
+    "fmt",
     "prometheus-cpp",
-    "concurrentqueue"
+    "benchmark"
   ]
 }

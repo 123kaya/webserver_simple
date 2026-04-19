@@ -11,7 +11,7 @@
 
 #include "common/ThreadPool.h"
 
-namespace rpc_gateway::common {
+namespace webserver::common {
 
 // 定义一个复合型任务类，使用Print类的属性
 class Print {

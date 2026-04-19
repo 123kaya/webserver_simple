@@ -2,8 +2,8 @@
 // Created by djw on 2026/4/17.
 //
 
-#ifndef RPC_GATEWAY_MUTEX_H
-#define RPC_GATEWAY_MUTEX_H
+#ifndef WEBSERVER_MUTEX_H
+#define WEBSERVER_MUTEX_H
 
 #include <pthread.h>
 
@@ -15,7 +15,7 @@
 #include <system_error>
 #include <utility>
 
-namespace rpc_gateway::common {
+namespace webserver::common {
 
 class Mutex final {
  public:
@@ -296,4 +296,4 @@ class UniqueLock final {
 
 }  // namespace rpc_gateway::common
 
-#endif  // RPC_GATEWAY_MUTEX_H
+#endif  // WEBSERVER_MUTEX_H

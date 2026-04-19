@@ -12,7 +12,7 @@
 #include "common/ConditionVariable.h"
 #include "common/Mutex.h"
 
-namespace rpc_gateway::common {
+namespace webserver::common {
 
 TEST(ConditionVariableTest, NotifyOne) {
   Mutex mutex;

@@ -2,8 +2,8 @@
 // Created by djw on 4/18/26.
 //
 
-#ifndef RPC_GATEWAY_CONDITIONVARIABLE_H
-#define RPC_GATEWAY_CONDITIONVARIABLE_H
+#ifndef WEBSERVER_CONDITIONVARIABLE_H
+#define WEBSERVER_CONDITIONVARIABLE_H
 
 #include <pthread.h>
 
@@ -16,7 +16,7 @@
 
 #include "Mutex.h"
 
-namespace rpc_gateway::common {
+namespace webserver::common {
 
 // Remove custom cv_status enum - use std::cv_status instead
 // enum class cv_status { no_timeout, timeout };
@@ -147,4 +147,4 @@ class ConditionVariable final {
 
 }  // namespace rpc_gateway::common
 
-#endif  // RPC_GATEWAY_CONDITIONVARIABLE_H
+#endif  // WEBSERVER_CONDITIONVARIABLE_H

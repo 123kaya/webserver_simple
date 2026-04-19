@@ -10,7 +10,7 @@
 
 #include "../../src/common/Mutex.h"
 
-using namespace rpc_gateway::common;
+using namespace webserver::common;
 
 TEST(MutexTest, BasicLockUnlock) {
     Mutex m;
