@@ -9,141 +9,191 @@
 
 #include <cerrno>
 #include <chrono>
-#include <condition_variable>  // For std::cv_status
+#include <condition_variable> // For std::cv_status
 #include <ctime>
 #include <limits>
 #include <system_error>
 
 #include "mutex.h"
-namespace webserver::common {
+#include "noncopyable.h"
+namespace webserver::common
+{
 
 // Remove custom cv_status enum - use std::cv_status instead
 // enum class cv_status { no_timeout, timeout };
 
-class ConditionVariable final {
- public:
-  ConditionVariable() {
-	int rc = pthread_cond_init(&cond_, nullptr);
-	if (rc != 0) {
-	  throw_system_error(rc);
-	}
-	initialized_ = true;
-  }
+class ConditionVariable final : public noncopyable
+{
+  public:
+    ConditionVariable()
+    {
+        int rc = pthread_cond_init(&cond_, nullptr);
+        if (rc != 0)
+        {
+            throw_system_error(rc);
+        }
+    }
 
-  ~ConditionVariable() noexcept {
-	if (initialized_) {
-	  (void)pthread_cond_destroy(&cond_);
-	}
-  }
+    ~ConditionVariable() noexcept
+    {
 
-  ConditionVariable(const ConditionVariable&) = delete;
-  ConditionVariable& operator=(const ConditionVariable&) = delete;
+        (void)pthread_cond_destroy(&cond_);
+    }
 
-  void notify_one() noexcept {
-	(void)pthread_cond_signal(&cond_);
-  }
+    void notify_one() noexcept
+    {
+        (void)pthread_cond_signal(&cond_);
+    }
 
-  void notify_all() noexcept {
-	(void)pthread_cond_broadcast(&cond_);
-  }
+    void notify_all() noexcept
+    {
+        (void)pthread_cond_broadcast(&cond_);
+    }
 
-  void wait(UniqueLock& lock) {
-	if (lock.mutex() == nullptr || !lock.owns_lock()) {
-	  throw std::system_error(std::make_error_code(std::errc::operation_not_permitted));
-	}
+    // ====================== 修复 EINTR 重试 ======================
+    void wait(UniqueLock &lock)
+    {
+        if (lock.mutex() == nullptr || !lock.owns_lock())
+        {
+            throw std::system_error(std::make_error_code(std::errc::operation_not_permitted));
+        }
 
-	const int rc = pthread_cond_wait(&cond_, lock.mutex()->native_handle());
-	if (rc != 0) {
-	  throw_system_error(rc);
-	}
-  }
+        int rc;
+        while ((rc = pthread_cond_wait(&cond_, lock.mutex()->native_handle())) == EINTR)
+            ;
+        if (rc != 0)
+        {
+            throw_system_error(rc);
+        }
+    }
 
-  template <typename Predicate>
-  void wait(UniqueLock& lock, Predicate pred) {
-	while (!pred()) {
-	  wait(lock);
-	}
-  }
+    template <typename Predicate> void wait(UniqueLock &lock, Predicate pred)
+    {
+        while (!pred())
+        {
+            wait(lock);
+        }
+    }
 
-  template <typename Rep, typename Period>
-  std::cv_status wait_for(UniqueLock& lock, const std::chrono::duration<Rep, Period>& rel_time) {
-	if (lock.mutex() == nullptr || !lock.owns_lock()) {
-	  throw std::system_error(std::make_error_code(std::errc::operation_not_permitted));
-	}
+    template <typename Rep, typename Period>
+    std::cv_status wait_for(UniqueLock &lock, const std::chrono::duration<Rep, Period> &rel_time)
+    {
+        if (lock.mutex() == nullptr || !lock.owns_lock())
+        {
+            throw std::system_error(std::make_error_code(std::errc::operation_not_permitted));
+        }
 
-	const auto deadline = std::chrono::system_clock::now() + rel_time;
-	return wait_until(lock, deadline);
-  }
+        if (rel_time <= rel_time.zero())
+        {
+            return std::cv_status::timeout;
+        }
 
-  template <typename Rep, typename Period, typename Predicate>
-  bool wait_for(UniqueLock& lock, const std::chrono::duration<Rep, Period>& rel_time, Predicate pred) {
-	return wait_until(lock, std::chrono::system_clock::now() + rel_time, std::move(pred));
-  }
+        const auto deadline = std::chrono::system_clock::now() + rel_time;
+        return wait_until(lock, deadline);
+    }
 
-  template <typename Clock, typename Duration>
-  std::cv_status wait_until(UniqueLock& lock, const std::chrono::time_point<Clock, Duration>& abs_time) {
-	if (lock.mutex() == nullptr || !lock.owns_lock()) {
-	  throw std::system_error(std::make_error_code(std::errc::operation_not_permitted));
-	}
+    template <typename Rep, typename Period, typename Predicate>
+    bool wait_for(UniqueLock &lock, const std::chrono::duration<Rep, Period> &rel_time, Predicate pred)
+    {
+        if (rel_time <= rel_time.zero())
+        {
+            return pred();
+        }
+        return wait_until(lock, std::chrono::system_clock::now() + rel_time, std::move(pred));
+    }
 
-	const auto deadline = std::chrono::time_point_cast<std::chrono::system_clock::duration>(abs_time);
-	const timespec ts = to_timespec(deadline);
+    template <typename Clock, typename Duration>
+    std::cv_status wait_until(UniqueLock &lock, const std::chrono::time_point<Clock, Duration> &abs_time)
+    {
+        if (lock.mutex() == nullptr || !lock.owns_lock())
+        {
+            throw std::system_error(std::make_error_code(std::errc::operation_not_permitted));
+        }
 
-	const int rc = pthread_cond_timedwait(&cond_, lock.mutex()->native_handle(), &ts);
-	if (rc == 0) {
-	  return std::cv_status::no_timeout;
-	}
-	if (rc == ETIMEDOUT) {
-	  return std::cv_status::timeout;
-	}
-	throw_system_error(rc);
-	return std::cv_status::timeout;  // Unreachable
-  }
+        using std::chrono::system_clock;
+        const auto sys_deadline =
+            system_clock::now() +
+            std::chrono::duration_cast<system_clock::duration>(abs_time - Clock::now());
 
-  template <typename Clock, typename Duration, typename Predicate>
-  bool wait_until(UniqueLock& lock, const std::chrono::time_point<Clock, Duration>& abs_time, Predicate pred) {
-	while (!pred()) {
-	  if (wait_until(lock, abs_time) == std::cv_status::timeout) {
-		return pred();
-	  }
-	}
-	return true;
-  }
+        while (true)
+        {
+            const auto now = system_clock::now();
+            if (now >= sys_deadline)
+            {
+                return std::cv_status::timeout;
+            }
 
-  using native_handle_type = pthread_cond_t*;
-  native_handle_type native_handle() noexcept { return &cond_; }
+            const timespec ts = to_timespec(sys_deadline);
+            const int rc = pthread_cond_timedwait(&cond_, lock.mutex()->native_handle(), &ts);
+            if (rc == 0)
+            {
+                return std::cv_status::no_timeout;
+            }
+            if (rc == ETIMEDOUT)
+            {
+                return std::cv_status::timeout;
+            }
+            if (rc == EINTR)
+            {
+                continue;
+            }
+            throw_system_error(rc);
+        }
+    }
 
- private:
-  static void throw_system_error(int error_code) {
-	throw std::system_error(error_code, std::generic_category());
-  }
+    template <typename Clock, typename Duration, typename Predicate>
+    bool wait_until(UniqueLock &lock, const std::chrono::time_point<Clock, Duration> &abs_time, Predicate pred)
+    {
+        while (!pred())
+        {
+            if (wait_until(lock, abs_time) == std::cv_status::timeout)
+            {
+                return pred();
+            }
+        }
+        return true;
+    }
 
-  static timespec to_timespec(const std::chrono::system_clock::time_point& tp) {
-	using namespace std::chrono;
-	auto ns_since_epoch = duration_cast<nanoseconds>(tp.time_since_epoch()).count();
-	if (ns_since_epoch < 0) {
-	  ns_since_epoch = 0;
-	}
+    using native_handle_type = pthread_cond_t *;
+    native_handle_type native_handle() noexcept
+    {
+        return &cond_;
+    }
 
-	const long long sec = ns_since_epoch / 1000000000LL;
-	const long long nsec = ns_since_epoch % 1000000000LL;
+  private:
+    static void throw_system_error(int error_code)
+    {
+        throw std::system_error(error_code, std::generic_category());
+    }
 
-	timespec ts{};
-	if (sec > static_cast<long long>(std::numeric_limits<time_t>::max())) {
-	  ts.tv_sec = std::numeric_limits<time_t>::max();
-	  ts.tv_nsec = 999999999L;
-	  return ts;
-	}
+    static timespec to_timespec(const std::chrono::system_clock::time_point &tp)
+    {
+        using namespace std::chrono;
+        auto ns_since_epoch = duration_cast<nanoseconds>(tp.time_since_epoch()).count();
+        if (ns_since_epoch < 0)
+        {
+            ns_since_epoch = 0;
+        }
 
-	ts.tv_sec = static_cast<time_t>(sec);
-	ts.tv_nsec = static_cast<long>(nsec);
-	return ts;
-  }
+        const long long sec = ns_since_epoch / 1000000000LL;
+        const long long nsec = ns_since_epoch % 1000000000LL;
 
-  pthread_cond_t cond_{};
-  bool initialized_ = false;
+        timespec ts{};
+        if (sec > static_cast<long long>(std::numeric_limits<time_t>::max()))
+        {
+            ts.tv_sec = std::numeric_limits<time_t>::max();
+            ts.tv_nsec = 999999999L;
+            return ts;
+        }
+
+        ts.tv_sec = static_cast<time_t>(sec);
+        ts.tv_nsec = static_cast<long>(nsec);
+        return ts;
+    }
+
+    pthread_cond_t cond_;
 };
 
-}  // namespace rpc_gateway::common
+} // namespace webserver::common
 
-#endif  // WEBSERVER_CONDITIONVARIABLE_H
+#endif // WEBSERVER_CONDITIONVARIABLE_H

@@ -9,8 +9,8 @@
 #include <atomic>
 #include <queue>
 
-#include "common/ConditionVariable.h"
-#include "common/Mutex.h"
+#include "common/condition_variable.h"
+#include "common/mutex.h"
 
 namespace webserver::common {
 
@@ -173,6 +173,7 @@ TEST(ConditionVariableTest, MultipleConsumers) {
   const int num_producers = 2;
   const int num_consumers = 2;
   const int items_per_producer = 5;
+  const int total_items = num_producers * items_per_producer;
   std::atomic<int> total_consumed{0};
 
   // Producers
@@ -188,25 +189,32 @@ TEST(ConditionVariableTest, MultipleConsumers) {
     });
   }
 
-  // Consumers
+  // Consumers: after the last pop, wake peers so they can observe total_consumed == total_items
   std::vector<std::thread> consumers;
   for (int c = 0; c < num_consumers; ++c) {
     consumers.emplace_back([&]() {
       while (true) {
         UniqueLock lock(mutex);
-        cv.wait(lock, [&]() { return !queue.empty() || total_consumed.load() == num_producers * items_per_producer; });
-        if (queue.empty() && total_consumed.load() == num_producers * items_per_producer) {
-          break;
+        cv.wait(lock, [&]() {
+          return !queue.empty() || total_consumed.load() >= total_items;
+        });
+        if (queue.empty()) {
+          if (total_consumed.load() >= total_items) {
+            cv.notify_all();
+            break;
+          }
+          continue;
         }
         queue.pop();
         ++total_consumed;
+        cv.notify_one();
       }
     });
   }
 
   for (auto& t : producers) t.join();
   for (auto& t : consumers) t.join();
-  EXPECT_EQ(total_consumed.load(), num_producers * items_per_producer);
+  EXPECT_EQ(total_consumed.load(), total_items);
 }
 
-}  // namespace rpc_gateway::common
+}  // namespace webserver::common
