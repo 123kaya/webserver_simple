@@ -4,12 +4,13 @@
 
 #include <gtest/gtest.h>
 
+#include <stdexcept>
 #include <thread>
 #include <vector>
 #include <atomic>
 #include <iostream>
 
-#include "common/ThreadPool.h"
+#include "common/thread_pool.h"
 
 namespace webserver::common {
 
@@ -23,6 +24,10 @@ class Print {
  private:
   std::string prefix_;
 };
+
+TEST(ThreadPoolTest, RejectsZeroThreads) {
+  EXPECT_THROW(ThreadPool(0), std::invalid_argument);
+}
 
 TEST(ThreadPoolTest, BasicSubmit) {
   ThreadPool pool(2);
@@ -101,4 +106,4 @@ TEST(ThreadPoolTest, ExceptionHandling) {
   EXPECT_EQ(counter.load(), 2);
 }
 
-}  // namespace rpc_gateway::common
+}  // namespace webserver::common
