@@ -38,7 +38,7 @@ class ThreadPool final {
 - **`not_empty_`**：`ConditionVariable`，用于工作线程等待任务。
 - **`not_full_`**：`ConditionVariable`，用于 `submit` 等待队列不满。
 - **`completion_cv_`**：`ConditionVariable`，用于 `wait()` 等待任务完成。
-- **`active_tasks_`**：`std::atomic<size_t>`，当前执行任务数。
+- **`pending_tasks_`**：`std::atomic<size_t>`，已提交尚未执行完毕的任务数（在 `submit` 中递增，在 `worker` 完成任务后递减）。
 - **`max_tasks_`**：`size_t`，队列最大容量。
 
 ## 使用指南
@@ -103,7 +103,7 @@ pool.shutdown();
 - **生产者-消费者模式**：
   - `submit`：生产者，等待 `not_full_`，添加任务，通知 `not_empty_`。
   - `worker`：消费者，等待 `not_empty_`，取任务，通知 `not_full_`。
-- **等待完成**：`wait()` 在 `completion_cv_` 上等待 `tasks_.empty() && active_tasks_ == 0`。
+- **等待完成**：`wait()` 在 `completion_cv_` 上等待 `pending_tasks_ == 0`。
 - **关闭**：设置 `stop_` 标志，通知所有条件变量，`pthread_join` 等待线程退出。
 
 ### 异常处理
