@@ -1,37 +1,54 @@
-# 自动收集【未来会添加的】所有 .cpp 源文件
-# 现在没有 cpp → 自动为空，不报错
+# 自动收集源码
 file(GLOB_RECURSE WEBSERVER_SOURCES
-        ${CMAKE_CURRENT_SOURCE_DIR}/base/*.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/common/*.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/net/*.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/http/*.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/db/*.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/log/*.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/server/*.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/storage/*.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/monitor/*.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/config/*.cpp
 )
 
-# 编译为静态库（未来加 cpp 自动生效）
+# 静态库
 add_library(webserver_lib STATIC ${WEBSERVER_SOURCES})
 
-# 现代 CMake：头文件路径（仅当前库私有）
+# 头文件目录
 target_include_directories(webserver_lib
         PUBLIC
         ${PROJECT_SOURCE_DIR}/src
 )
 
 # ======================
-# ✅ 关闭 nlohmann json 隐式转换（安全规范）
+# vcpkg 依赖（正确写法）
 # ======================
-#set(nlohmann-json_IMPLICIT_CONVERSIONS OFF CACHE BOOL "Disable implicit conversions")
+find_package(nlohmann_json REQUIRED)
+find_package(spdlog REQUIRED)
+find_package(unofficial-mysql-connector-cpp REQUIRED)  # 这里修复了！
+find_package(OpenSSL REQUIRED)
+find_package(ZLIB REQUIRED)
 
-# 链接 vcpkg 依赖
-#find_package(nlohmann_json CONFIG REQUIRED)
-#find_package(spdlog CONFIG REQUIRED)
-#find_package(unofficial-mysql-connector-cpp CONFIG REQUIRED)
-
+# 统一链接所有依赖
 target_link_libraries(webserver_lib
         PUBLIC
-        #nlohmann_json::nlohmann_json
-        #spdlog::spdlog
-        #unofficial::mysql-connector-cpp::connector
         pthread
+        nlohmann_json::nlohmann_json
+        spdlog::spdlog
+        unofficial::mysql-connector-cpp::connector  # 这里也修复了！
+        OpenSSL::SSL
+        OpenSSL::Crypto
+        ZLIB::ZLIB
 )
+
+# resolv 库
+find_library(RESOLV_LIB resolv)
+if(RESOLV_LIB)
+    target_link_libraries(webserver_lib PUBLIC ${RESOLV_LIB})
+endif()
+
+# 主程序
+add_executable(webserver main.cpp)
+target_link_libraries(webserver PRIVATE webserver_lib)
+
+# echo 测试服务器
+add_executable(echo_server echo_server_main.cpp)
+target_link_libraries(echo_server PRIVATE webserver_lib)
