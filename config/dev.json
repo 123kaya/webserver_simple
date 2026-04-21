@@ -1,0 +1,25 @@
+{
+  "server": {
+    "ip": "0.0.0.0",
+    "port": 8080,
+    "doc_root": "./TCP/root"
+  },
+  "log": {
+    "level": "info",
+    "file_path": "./logs/webserver.log"
+  },
+  "metrics": {
+    "enabled": true,
+    "path": "/metrics"
+  },
+  "database": {
+    "enabled": true,
+    "host": "127.0.0.1",
+    "port": 33060,
+    "username": "ws_user",
+    "database": "user",
+    "protocol": "mysqlx",
+    "password_env": "WEBSERVER_DB_PASSWORD",
+    "pool_size": 4
+  }
+}

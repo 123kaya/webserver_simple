@@ -11,13 +11,12 @@ set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 
-# vcpkg 集成
+# vcpkg 工具链（必须放在 project 之后，最前面）
 include(/home/djw/vcpkg/scripts/buildsystems/vcpkg.cmake)
 
 # 加载子模块
-# add_subdirectory(src)
-include_directories(${PROJECT_SOURCE_DIR}/src)
+add_subdirectory(src)
 
+# 测试
 enable_testing()
 add_subdirectory(tests)
-

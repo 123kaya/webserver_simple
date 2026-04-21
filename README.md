@@ -1,184 +1,325 @@
-# C++ WebServer（Roadmap-Driven）
+# C++ WebServer（重构升级版）
 
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-blue.svg)](https://en.cppreference.com/w/cpp/17)
 [![Linux](https://img.shields.io/badge/Linux-pthread%20%2B%20epoll-orange.svg)](https://man7.org/linux/man-pages/man7/epoll.7.html)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-> 面向招聘展示与工程落地的 WebServer 项目。文档采用“当前状态（Current Status）+ 目标架构（Target Architecture）+ 可执行里程碑（Milestones with DoD）”组织，避免计划超前于代码。
+> **项目定位**：基于现有TCP目录（初级实现）进行架构重构与工程化升级，在保留核心功能（单Reactor、epoll ET触发等）的同时，提升代码可读性、可维护性和生产级质量。
 
 ---
 
-## Project Positioning
+## 📋 项目概述
 
-这个项目用于同时覆盖校招与社招的核心评估点：
+### 为什么需要重构？
 
-- **并发基础能力**：锁、条件变量、阻塞队列、线程池等底层抽象。
-- **Linux 服务端能力**：后续实现 non-blocking I/O、`epoll`、连接生命周期管理。
-- **工程质量能力**：测试驱动、边界处理、回归修复、文档与代码一致性。
-- **迭代执行能力**：从最小可用内核到完整 HTTP 服务，按阶段验收推进。
+本项目基于一个功能完整但架构欠佳的WebServer实现（位于`TCP/`目录），该实现具备：
+- ✅ 单Reactor事件循环
+- ✅ epoll LT/ET双模式支持
+- ✅ HTTP/1.1基础解析
+- ✅ 线程池与定时器
+- ✅ 数据库连接池
 
----
+但存在以下问题：
+- ❌ 代码耦合严重（`http_conn`类700+行，混合协议解析、业务逻辑、数据库操作）
+- ❌ 全局状态过多（大量静态变量和全局函数）
+- ❌ 资源管理不规范（手动`new`/`delete`）
+- ❌ 测试覆盖不足（无单元测试）
+- ❌ 配置硬编码（缺少配置文件支持）
 
-## Current Status（严格对齐当前仓库）
-
-当前已落地在 `src/common` 与 `tests/common`：
-
-- `src/common/noncopyable.h`
-- `src/common/mutex.h`
-- `src/common/condition_variable.h`
-- `src/common/blocking_queue.h`
-- `src/common/thread_pool.h`
-- `tests/common/Mutex_test.cpp`
-- `tests/common/ConditionVariable_test.cpp`
-- `tests/common/BlockingQueue_test.cpp`
-- `tests/common/ThreadPool_test.cpp`
-
-### 已实现能力
-
-- RAII 同步组件：`Mutex`、`LockGuard`、`UniqueLock`
-- 条件等待组件：`ConditionVariable`（含 `wait_for` / `wait_until`）
-- 线程安全有界队列：`BlockingQueue`
-- 固定线程池：`ThreadPool`（提交、等待、关闭）
+**本项目的目标**：通过系统性重构，打造一个**高可读、高可维护、生产级**的WebServer。
 
 ---
 
-## Tech Highlights（已验证）
+## 🎯 核心目标
 
-- 修复了线程池计数与关闭竞态，避免 `wait()` 卡死和状态数据竞争。
-- 增加非法参数防护：`ThreadPool(0)`、`BlockingQueue(0)` 明确拒绝。
-- 梳理并发语义边界：阻塞与非阻塞接口职责清晰（`pop` vs `try_pop`）。
-- 修复并发测试中的死锁场景，保证测试可稳定结束。
+### 功能性目标
+- ✅ 完整保留TCP目录的核心功能
+- ✅ 支持HTTP/1.1 GET/POST/Keep-Alive
+- ✅ 支持静态文件服务
+- ✅ 支持epoll ET/LT模式切换
+
+### 质量性目标
+- ✅ 模块职责清晰（网络、协议、业务分离）
+- ✅ RAII资源管理（智能指针、自动释放）
+- ✅ 单元测试覆盖率>80%
+- ✅ 无内存泄漏（valgrind验证）
+
+### 工程性目标
+- ✅ JSON配置文件支持
+- ✅ 结构化日志（spdlog）
+- ✅ Prometheus指标监控
+- ✅ CMake构建系统
 
 ---
 
-## Architecture: Now vs Target
+## 🏗️ 架构设计
 
-### Now（当前）
+### 重构前后对比
 
+#### 重构前（TCP目录）
 ```mermaid
-flowchart LR
-    tests[tests/common] --> common[src/common]
-    common --> mutex[Mutex+UniqueLock]
-    common --> cond[ConditionVariable]
-    common --> queue[BlockingQueue]
-    common --> pool[ThreadPool]
+graph LR
+    A[main.cpp] --> B[WebServer]
+    B --> C[http_conn<br/>700+行巨型类]
+    C --> D[MySQL查询]
+    C --> E[HTML渲染]
+    C --> F[业务逻辑]
+    style C fill:#ff6b6b
 ```
 
-### Target（目标）
+**问题**：所有职责混在一起，难以维护和测试
 
+#### 重构后（目标架构）
 ```mermaid
-flowchart LR
-    client[Client] --> net[Reactor+epoll]
-    net --> http[HTTP parser/router]
-    http --> biz[ThreadPool workers]
-    biz --> storage[DB/Cache]
-    biz --> resp[HTTP response]
-    resp --> net
+graph TB
+    subgraph "网络层"
+        EL[EventLoop] --> TC[TcpConnection]
+        TC --> BUF[Buffer]
+        EL --> CH[Channel]
+        EL --> EP[Epoller]
+    end
+    
+    subgraph "协议层"
+        HR[HttpRequest] --> HC[HttpContext]
+        HRS[HttpResponse] --> HC
+        HC --> RT[Router]
+    end
+    
+    subgraph "业务层"
+        TP[ThreadPool] --> UC[UserController]
+        TP --> SFC[StaticFileController]
+    end
+    
+    EL --> HC
+    RT --> TP
+    UC --> DB[(Database)]
+    
+    style EL fill:#4ecdc4
+    style HC fill:#4ecdc4
+    style TP fill:#4ecdc4
 ```
 
-> 说明：`Target` 是规划，不代表已完成。
+**优势**：职责清晰，易于扩展和测试
 
 ---
 
-## Evidence Links（能力到代码的映射）
+## 📁 项目结构
 
-- 互斥与 RAII：`src/common/mutex.h`
-- 条件等待：`src/common/condition_variable.h`
-- 阻塞队列：`src/common/blocking_queue.h`
-- 线程池实现：`src/common/thread_pool.h`
-- 互斥测试：`tests/common/Mutex_test.cpp`
-- 条件变量测试：`tests/common/ConditionVariable_test.cpp`
-- 阻塞队列测试：`tests/common/BlockingQueue_test.cpp`
-- 线程池测试：`tests/common/ThreadPool_test.cpp`
+```
+webserver/
+├── TCP/                    # 原始实现（参考）
+│   ├── http/              # HTTP解析（待重构）
+│   ├── threadpool/        # 线程池（待重构）
+│   ├── timer/             # 定时器（待重构）
+│   └── ...
+│
+├── src/                    # 新实现（重构目标）
+│   ├── common/            # ✅ 通用组件（M1已完成）
+│   │   ├── mutex.h
+│   │   ├── blocking_queue.h
+│   │   └── thread_pool.h
+│   │
+│   ├── net/               # 🔄 网络层（M2进行中）
+│   │   ├── epoller.h      # epoll封装
+│   │   ├── channel.h      # 事件通道
+│   │   ├── event_loop.h   # 事件循环
+│   │   └── tcp_connection.h
+│   │
+│   ├── http/              # ⏳ HTTP层（M3规划中）
+│   │   ├── http_request.h
+│   │   ├── http_response.h
+│   │   └── http_router.h
+│   │
+│   ├── server/            # ⏳ 应用层
+│   ├── storage/           # ⏳ 数据存储
+│   ├── monitor/           # ⏳ 监控日志
+│   └── config/            # ⏳ 配置管理
+│
+├── tests/                  # 测试代码
+│   ├── unit/              # 单元测试
+│   └── integration/       # 集成测试
+│
+├── config/                 # 配置文件
+│   ├── dev.json
+│   └── prod.json
+│
+└── benchmarks/             # 性能测试
+    └── wrk/
+```
 
 ---
 
-## Testing Strategy
+## 🚀 快速开始
 
-### 当前可执行命令
+### 当前状态
+
+#### ✅ 已完成（M1）
+- 并发基础组件（`src/common/`）
+  - `Mutex` / `LockGuard` / `UniqueLock`
+  - `ConditionVariable`
+  - `BlockingQueue`
+  - `ThreadPool`
+
+#### 🔄 进行中（M2）
+- 网络层重构（`src/net/`）
+  - `Epoller` 封装
+  - `Channel` 事件分发
+  - `EventLoop` 事件循环
+
+#### ⏳ 规划中
+- M3: HTTP协议层
+- M4: 工程化增强
+- M5: 性能优化
+
+### 构建与测试
 
 ```bash
+# 构建
 cmake -B build -DCMAKE_BUILD_TYPE=Debug
-cmake --build build -j
+cmake --build build -j$(nproc)
+
+# 运行测试
 ctest --test-dir build --output-on-failure
+
+# 运行Echo Server（M2完成后）
+./build/bin/echo_server
 ```
 
-### 覆盖重点
+### 与TCP目录对比
 
-- `Mutex`：lock/unlock、try-lock、timed-lock、移动语义
-- `ConditionVariable`：notify、timeout、多线程等待/唤醒
-- `BlockingQueue`：容量边界、shutdown、并发生产消费
-- `ThreadPool`：任务执行、异常隔离、关闭语义、参数校验
+```bash
+# 旧版（TCP目录）
+cd TCP && make && ./server -p 9006
 
-### 已知边界
-
-- 当前为组件级测试，尚未引入网络层集成测试与端到端 HTTP 回归。
-
----
-
-## Benchmark Plan（方法先行，结果后置）
-
-当前仓库未进入完整 WebServer 压测阶段，因此先定义方法，不预设结果：
-
-- **环境信息**：CPU/内存/内核版本/编译参数
-- **压测工具**：`wrk`
-- **请求模型**：短连接、Keep-Alive、不同并发等级
-- **指标口径**：QPS、P95/P99 延迟、错误率、资源占用
-
-当 `src/net` 与 `src/http` 完成后再填入“已测结果”。
+# 新版（开发中）
+cd build && ./bin/webserver --config ../config/dev.json
+```
 
 ---
 
-## Milestones & DoD（可执行里程碑）
+## 📊 里程碑
 
-### M1 并发组件稳定化（已完成）
-- 目标：`src/common` 可复用、语义清晰、测试稳定
-- DoD：`ctest` 全通过；核心竞态/死锁已修复
+| 阶段 | 范围 | 状态 | DoD |
+|------|------|------|-----|
+| **M1** | 并发基础组件 | ✅ 完成 | 单元测试通过，竞态修复 |
+| **M2** | 网络层重构 | 🔄 进行中 | Echo Server可运行，1000并发压测 |
+| **M3** | HTTP协议层 | ⏳ 规划中 | 支持GET/POST/静态文件 |
+| **M4** | 工程化增强 | ⏳ 规划中 | 配置/日志/监控完善 |
+| **M5** | 性能优化 | ⏳ 规划中 | QPS不低于TCP基线 |
 
-### M2 网络内核（进行中）
-- 范围：`src/net`（`socket`/`epoller`/`event_loop`/`tcp_connection`）
-- DoD：可运行 Echo Server，支持并发连接与正确关闭
-
-### M3 HTTP/1.1 最小可用（计划）
-- 范围：请求解析、路由、响应、静态文件
-- DoD：浏览器可访问静态资源；基础协议测试通过
-
-### M4 工程化与可观测性（计划）
-- 范围：日志、配置、监控、压测报告
-- DoD：有固定压测脚本与基线报告，有已知限制说明
+详细DoD参见 [endTarget.md](endTarget.md)
 
 ---
 
-## Roadmap（下一步可直接开始）
+## 🔍 技术亮点
 
-1. 创建 `src/net` 基础目录与最小接口（不追求一次到位）。
-2. 先实现 LT 模式事件循环，再演进到 ET。
-3. 建立 Echo 集成测试，形成第一版端到端回归。
-4. 在 M2 完成后补充第一版性能基线文档。
+### 1. Reactor模式 + epoll ET
+```cpp
+// 边缘触发模式，减少系统调用
+event.events = EPOLLIN | EPOLLET | EPOLLRDHUP;
+epoll_ctl(epollfd, EPOLL_CTL_ADD, fd, &event);
+
+// 必须一次性读完数据
+while (true) {
+    ssize_t n = read(fd, buffer, sizeof(buffer));
+    if (n == -1 && errno == EAGAIN) break;
+    if (n <= 0) return false;
+}
+```
+
+### 2. 时间轮定时器（O(1)复杂度）
+```cpp
+// 相比TCP目录的升序链表O(n)，性能显著提升
+class TimerWheel {
+    std::vector<std::list<TimerPtr>> wheel_;
+    void onTick();  // 每次tick处理到期定时器
+};
+```
+
+### 3. RAII资源管理
+```cpp
+// 自动管理连接生命周期
+auto conn = std::make_shared<TcpConnection>(loop, fd);
+conn->onClose([]() { /* 自动清理 */ });
+```
+
+### 4. 配置驱动
+```json
+{
+  "server": {
+    "port": 9006,
+    "epoll_mode": "ET",
+    "thread_pool_size": 8
+  }
+}
+```
 
 ---
 
-## Known Limitations（当前明确未完成）
+## 📈 性能目标
 
-- 尚未实现 `src/net` / `src/http` / `src/monitor` 实际代码。
-- 尚无真实 HTTP 服务指标，不展示“已验证高并发性能”结论。
-- 尚未接入 CI 持续集成流水线。
+| 指标 | TCP目录基线 | 新版目标 | 测量工具 |
+|------|-------------|----------|----------|
+| QPS | ~50,000 | ≥50,000 | webbench |
+| P99延迟 | <20ms | <10ms | wrk |
+| 并发连接 | 10,000+ | 10,000+ | 自定义测试 |
+| 内存占用 | 稳定 | 稳定（无泄漏） | valgrind |
 
----
-
-## Interview Notes（基于当前实现可解释）
-
-- 为什么先做 `src/common`：并发基础正确性是网络层稳定性的前置条件。
-- 为什么保留 `try_pop`：提供 non-blocking 语义，避免把调用方策略绑定到队列内部。
-- 为什么要写 DoD：防止“做了很多但无法证明完成”。
+*注：具体数值待M3完成后实测填充*
 
 ---
 
-## License
+## 🛠️ 技术栈
+
+- **语言**：C++17
+- **构建**：CMake 3.16+
+- **包管理**：vcpkg
+- **测试**：GoogleTest
+- **日志**：spdlog（计划引入）
+- **配置**：nlohmann-json（计划引入）
+- **监控**：prometheus-cpp（计划引入）
+- **平台**：Linux（epoll）
+
+---
+
+## 📚 文档
+
+- **[endTarget.md](endTarget.md)** - 详细的目标架构与重构计划
+- **docs/architecture.md** - 架构设计文档（待编写）
+- **docs/api-reference.md** - API参考手册（待编写）
+- **docs/benchmark.md** - 性能测试报告（待编写）
+
+---
+
+## 🤝 贡献指南
+
+### 开发流程
+1. 从`dev`分支创建功能分支
+2. 实现功能并编写单元测试
+3. 确保所有测试通过
+4. 提交PR并等待代码审查
+
+### 代码规范
+- 遵循Google C++ Style Guide
+- 使用`clang-format`格式化代码
+- 每个公共API必须有注释
+- 新功能必须包含测试
+
+---
+
+## 📝 许可证
 
 MIT License
 
 ---
 
-**Doc Version**: v4.0  
-**Last Updated**: 2026-04-20
+## 🙏 致谢
+
+- 原始实现：[TinyWebServer](https://github.com/qinguoyi/TinyWebServer)
+- 参考设计：Muduo网络库
+- 灵感来源：Nginx、Netty
+
+---
+
+**最后更新**：2026-04-21  
+**项目状态**：M2阶段进行中
