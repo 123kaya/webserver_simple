@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8">
+    <title>注册</title>
+    <link rel="stylesheet" href="/simple_style.css">
+  </head>
+  <body>
+    <div class="container">
+      <h2>注册</h2>
+      <p class="hint">提交到 `/3CGISQL.cgi`，成功后跳转登录页。</p>
+      <form action="3CGISQL.cgi" method="post">
+        <div class="row"><input type="text" name="user" placeholder="用户名" required="required"></div>
+        <div class="row"><input type="password" name="password" placeholder="用户密码" required="required"></div>
+        <div class="row"><button type="submit">注册</button></div>
+      </form>
+      <div class="nav">
+        <a href="/simple_login.html">已有账号？去登录</a>
+        <a href="/simple_index.html">返回入口</a>
+      </div>
+    </div>
+  </body>
+</html>

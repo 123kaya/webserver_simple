@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8">
+    <title>登录</title>
+    <link rel="stylesheet" href="/simple_style.css">
+  </head>
+  <body>
+    <div class="container">
+      <h2>登录</h2>
+      <p class="hint">提交到 `/2CGISQL.cgi`，成功后返回欢迎页。</p>
+      <form action="2CGISQL.cgi" method="post">
+        <div class="row"><input type="text" name="user" placeholder="用户名" required="required"></div>
+        <div class="row"><input type="password" name="password" placeholder="登录密码" required="required"></div>
+        <div class="row"><button type="submit">登录</button></div>
+      </form>
+      <div class="nav">
+        <a href="/simple_register.html">没有账号？去注册</a>
+        <a href="/simple_index.html">返回入口</a>
+      </div>
+    </div>
+  </body>
+</html>
