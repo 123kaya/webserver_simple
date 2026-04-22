@@ -253,3 +253,7 @@ webserver/
 <br />
 
 最后更新：2026-04-21
+
+### 参照作品
+---
+[TinyWebServer](https://github.com/qinguoyi/TinyWebServer) - 功能更丰富，代码质量很高，适合进行学习。
