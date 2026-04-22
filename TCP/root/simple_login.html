@@ -4,19 +4,49 @@
     <meta charset="UTF-8">
     <title>登录</title>
     <link rel="stylesheet" href="/simple_style.css">
+    <link rel="icon" href="/favicon.ico">
   </head>
   <body>
-    <div class="container">
-      <h2>登录</h2>
-      <p class="hint">提交到 `/2CGISQL.cgi`，成功后返回欢迎页。</p>
-      <form action="2CGISQL.cgi" method="post">
-        <div class="row"><input type="text" name="user" placeholder="用户名" required="required"></div>
-        <div class="row"><input type="password" name="password" placeholder="登录密码" required="required"></div>
-        <div class="row"><button type="submit">登录</button></div>
-      </form>
-      <div class="nav">
-        <a href="/simple_register.html">没有账号？去注册</a>
-        <a href="/simple_index.html">返回入口</a>
+    <div class="page">
+      <div class="container">
+        <div class="topbar">
+          <div class="brand">
+            <img src="/login.gif" alt="login">
+            <div>
+              <span class="title">账号登录</span>
+              <span class="desc">登录成功后进入内容中心</span>
+            </div>
+          </div>
+          <div class="nav">
+            <a class="btn secondary" href="/simple_index.html">返回欢迎页</a>
+          </div>
+        </div>
+
+        <div class="split">
+          <div class="card">
+            <form action="2CGISQL.cgi" method="post">
+              <div class="row">
+                <label>用户名</label>
+                <input type="text" name="user" placeholder="请输入用户名" required="required">
+              </div>
+              <div class="row">
+                <label>密码</label>
+                <input type="password" name="password" placeholder="请输入密码" required="required">
+              </div>
+              <div class="row">
+                <button class="btn" type="submit">登录并进入</button>
+              </div>
+              <p class="hint">提示：数据库未配置时，登录会失败并提示 DB not configured。</p>
+            </form>
+          </div>
+          <div class="preview">
+            <img src="/loginnew.gif" alt="preview">
+            <div class="cap">兼容旧版登录页：<a href="/1">/1</a>（仅用于演示历史入口）</div>
+          </div>
+        </div>
+        <div class="nav">
+          <a class="btn secondary" href="/simple_register.html">没有账号？去注册</a>
+        </div>
       </div>
     </div>
   </body>

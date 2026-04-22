@@ -2,9 +2,12 @@
   "server": {
     "ip": "0.0.0.0",
     "port": 8080,
-    "doc_root": "./TCP/root"
+    "doc_root": "./TCP/root",
+    "listen_mode": "LT",
+    "conn_mode": "ET"
   },
   "log": {
+    "enabled": true,
     "level": "info",
     "file_path": "./logs/webserver.log"
   },
@@ -21,5 +24,10 @@
     "protocol": "mysqlx",
     "password_env": "WEBSERVER_DB_PASSWORD",
     "pool_size": 4
+  },
+  "worker_pool": {
+    "enabled": true,
+    "size": 8,
+    "queue_limit": 1000
   }
 }

@@ -72,6 +72,14 @@ void Channel::disableAll()
     update();
 }
 
+void Channel::rearm()
+{
+    if (one_shot_ && !isNoneEvent())
+    {
+        update();
+    }
+}
+
 void Channel::update()
 {
     if (loop_ != nullptr)

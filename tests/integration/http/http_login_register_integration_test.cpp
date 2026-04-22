@@ -6,6 +6,7 @@
 
 #include <chrono>
 #include <cstdlib>
+#include <filesystem>
 #include <string>
 #include <thread>
 
@@ -46,6 +47,28 @@ std::string readResponse(int fd)
         }
     }
     return data;
+}
+
+std::string findHeader(const std::string &resp, const std::string &key)
+{
+    const std::string needle = key + ":";
+    const auto pos = resp.find(needle);
+    if (pos == std::string::npos)
+    {
+        return {};
+    }
+    const auto begin = pos + needle.size();
+    const auto end = resp.find("\r\n", begin);
+    if (end == std::string::npos)
+    {
+        return {};
+    }
+    std::string value = resp.substr(begin, end - begin);
+    while (!value.empty() && value.front() == ' ')
+    {
+        value.erase(value.begin());
+    }
+    return value;
 }
 } // namespace
 
@@ -107,11 +130,42 @@ TEST(HttpLoginRegisterIntegrationTest, RegisterThenLogin)
             EXPECT_NE(resp.find("Sign in"), std::string::npos);
 
             req = "POST /2CGISQL.cgi HTTP/1.1\r\nHost: x\r\nContent-Length: " +
-                  std::to_string(body.size()) + "\r\nConnection: close\r\n\r\n" + body;
+                  std::to_string(body.size()) + "\r\nConnection: keep-alive\r\n\r\n" + body;
             ASSERT_EQ(::send(fd, req.data(), req.size(), 0), static_cast<ssize_t>(req.size()));
             resp = readResponse(fd);
             EXPECT_NE(resp.find("HTTP/1.1 200 OK"), std::string::npos);
-            EXPECT_NE(resp.find("WebServer"), std::string::npos);
+            const std::string set_cookie = findHeader(resp, "Set-Cookie");
+            EXPECT_NE(set_cookie.find("ws_session="), std::string::npos);
+
+            const auto semicolon = set_cookie.find(';');
+            const std::string cookie_kv = semicolon == std::string::npos ? set_cookie : set_cookie.substr(0, semicolon);
+
+            const std::string dl_req = "GET /download?name=example_readme.txt HTTP/1.1\r\nHost: x\r\nCookie: " + cookie_kv +
+                                       "\r\nConnection: keep-alive\r\n\r\n";
+            ASSERT_EQ(::send(fd, dl_req.data(), dl_req.size(), 0), static_cast<ssize_t>(dl_req.size()));
+            resp = readResponse(fd);
+            EXPECT_NE(resp.find("HTTP/1.1 200 OK"), std::string::npos);
+            EXPECT_NE(findHeader(resp, "Content-Disposition").find("example_readme.txt"), std::string::npos);
+
+            const std::string upload_name = "upload_it_" + uname + ".txt";
+            const std::string upload_body = "filename=" + upload_name + "&content=hello_upload";
+            const std::string up_req = "POST /upload-text HTTP/1.1\r\nHost: x\r\nCookie: " + cookie_kv +
+                                       "\r\nContent-Length: " + std::to_string(upload_body.size()) +
+                                       "\r\nConnection: keep-alive\r\n\r\n" + upload_body;
+            ASSERT_EQ(::send(fd, up_req.data(), up_req.size(), 0), static_cast<ssize_t>(up_req.size()));
+            resp = readResponse(fd);
+            EXPECT_NE(resp.find("HTTP/1.1 200 OK"), std::string::npos);
+            const auto uploaded = std::filesystem::path("/home/djw/webserver/TCP/root/uploads") / upload_name;
+            EXPECT_TRUE(std::filesystem::exists(uploaded));
+
+            const std::string list_req = "GET /uploads-list HTTP/1.1\r\nHost: x\r\nCookie: " + cookie_kv +
+                                         "\r\nConnection: close\r\n\r\n";
+            ASSERT_EQ(::send(fd, list_req.data(), list_req.size(), 0), static_cast<ssize_t>(list_req.size()));
+            resp = readResponse(fd);
+            EXPECT_NE(resp.find("HTTP/1.1 200 OK"), std::string::npos);
+            EXPECT_NE(resp.find(upload_name), std::string::npos);
+
+            std::filesystem::remove(uploaded);
 
             ::close(fd);
             loop.quit();

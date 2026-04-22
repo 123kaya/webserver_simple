@@ -3,21 +3,45 @@
     <head>
         <meta charset="UTF-8">
         <title>Sign in</title>
+        <link rel="stylesheet" href="/simple_style.css">
+        <link rel="icon" href="/favicon.ico">
     </head>
     <body>
-<br/>
-<br/>
-    <div align="center"><font size="5"> <strong>登录</strong></font></div>
-    <br/>
-        <div class="login">
-                <form action="2CGISQL.cgi" method="post">
-                        <div align="center"><input type="text" name="user" placeholder="用户名" required="required"></div><br/>
-                        <div align="center"><input type="password" name="password" placeholder="登录密码" required="required"></div><br/>
-                        <div align="center"><button type="submit">确定</button></div>
-                </form>
-		<br/>
-               <div  align="center">提示：用户名或密码错误，请重试</div>
+      <div class="page">
+        <div class="container">
+          <div class="topbar">
+            <div class="brand">
+              <img src="/login.gif" alt="login">
+              <div>
+                <span class="title">登录失败</span>
+                <span class="desc">用户名或密码错误</span>
+              </div>
+            </div>
+            <div class="nav">
+              <a class="btn secondary" href="/simple_login.html">返回新版登录</a>
+              <a class="btn secondary" href="/simple_index.html">返回欢迎页</a>
+            </div>
+          </div>
+
+          <div class="card">
+            <p class="warn">提示：用户名或密码错误，请重试。</p>
+          </div>
+          <div class="card">
+            <form action="2CGISQL.cgi" method="post">
+              <div class="row">
+                <label>用户名</label>
+                <input type="text" name="user" placeholder="用户名" required="required">
+              </div>
+              <div class="row">
+                <label>密码</label>
+                <input type="password" name="password" placeholder="登录密码" required="required">
+              </div>
+              <div class="row">
+                <button class="btn" type="submit">重新登录</button>
+              </div>
+            </form>
+          </div>
         </div>
+      </div>
     </body>
 </html>
-

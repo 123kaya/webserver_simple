@@ -6,6 +6,7 @@
 #include <cstring>
 #include <stdexcept>
 
+#include "monitor/logger.h"
 #include "net/event_loop.h"
 
 namespace webserver::net
@@ -31,6 +32,19 @@ void Acceptor::listen()
     listening_ = true;
     accept_socket_.listen();
     accept_channel_->enableReading();
+}
+
+void Acceptor::stop()
+{
+    loop_->assertInLoopThread();
+    if (!listening_)
+    {
+        return;
+    }
+    listening_ = false;
+    accept_channel_->disableAll();
+    loop_->removeChannel(accept_channel_.get());
+    accept_socket_.close();
 }
 
 void Acceptor::handleRead() const
@@ -60,7 +74,8 @@ void Acceptor::handleRead() const
         {
             continue;
         }
-        throw std::runtime_error(std::string("accept failed: ") + std::strerror(errno));
+        webserver::monitor::Logger::error(std::string("accept failed: ") + std::strerror(errno));
+        break;
     }
 }
 

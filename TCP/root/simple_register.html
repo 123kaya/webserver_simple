@@ -4,19 +4,49 @@
     <meta charset="UTF-8">
     <title>注册</title>
     <link rel="stylesheet" href="/simple_style.css">
+    <link rel="icon" href="/favicon.ico">
   </head>
   <body>
-    <div class="container">
-      <h2>注册</h2>
-      <p class="hint">提交到 `/3CGISQL.cgi`，成功后跳转登录页。</p>
-      <form action="3CGISQL.cgi" method="post">
-        <div class="row"><input type="text" name="user" placeholder="用户名" required="required"></div>
-        <div class="row"><input type="password" name="password" placeholder="用户密码" required="required"></div>
-        <div class="row"><button type="submit">注册</button></div>
-      </form>
-      <div class="nav">
-        <a href="/simple_login.html">已有账号？去登录</a>
-        <a href="/simple_index.html">返回入口</a>
+    <div class="page">
+      <div class="container">
+        <div class="topbar">
+          <div class="brand">
+            <img src="/register.gif" alt="register">
+            <div>
+              <span class="title">创建账号</span>
+              <span class="desc">注册成功后返回登录页完成认证</span>
+            </div>
+          </div>
+          <div class="nav">
+            <a class="btn secondary" href="/simple_index.html">返回欢迎页</a>
+          </div>
+        </div>
+
+        <div class="split">
+          <div class="card">
+            <form action="3CGISQL.cgi" method="post">
+              <div class="row">
+                <label>用户名</label>
+                <input type="text" name="user" placeholder="请输入用户名" required="required">
+              </div>
+              <div class="row">
+                <label>密码</label>
+                <input type="password" name="password" placeholder="请输入密码" required="required">
+              </div>
+              <div class="row">
+                <button class="btn" type="submit">完成注册</button>
+              </div>
+              <p class="hint">提示：注册用户名重复会跳转到提示页。</p>
+            </form>
+          </div>
+          <div class="preview">
+            <img src="/registernew.gif" alt="preview">
+            <div class="cap">兼容旧版注册页：<a href="/0">/0</a>（仅用于演示历史入口）</div>
+          </div>
+        </div>
+        <div class="nav">
+          <a class="btn secondary" href="/simple_login.html">已有账号？去登录</a>
+        </div>
       </div>
     </div>
   </body>

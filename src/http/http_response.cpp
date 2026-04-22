@@ -37,7 +37,8 @@ std::string HttpResponse::toString() const
         oss << "Connection: keep-alive\r\n";
     }
 
-    oss << "Content-Length: " << body_.size() << "\r\n";
+    const size_t content_length = has_content_length_override_ ? content_length_override_ : body_.size();
+    oss << "Content-Length: " << content_length << "\r\n";
     for (const auto &kv : headers_)
     {
         if (kv.first == "Content-Length" || kv.first == "Connection")
@@ -65,6 +66,8 @@ const char *HttpResponse::statusMessage(const StatusCode code)
         return "Method Not Allowed";
     case StatusCode::k500InternalServerError:
         return "Internal Server Error";
+    case StatusCode::k503ServiceUnavailable:
+        return "Service Unavailable";
     default:
         return "Unknown";
     }

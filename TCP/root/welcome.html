@@ -1,27 +1,99 @@
 <!DOCTYPE html>
 <html>
-    <head>
-        <meta charset="UTF-8">
-        <title>WebServer</title>
-    </head>
-    <body>
-    <br/>
-    <br/>
-    <div align="center"><font size="5"> <strong>是时候做出选择了</strong></font></div>
-	<br/>
-		<br/>
-		<form action="5" method="post">
- 			<div align="center"><button type="submit">xxx.jpg</button></div>
-                </form>
-		<br/>
-                <form action="6" method="post">
-                        <div align="center"><button type="submit" >xxx.avi</button></div>
-                </form>
-		<br/>
-		<form action="7" method="post">
- 			<div align="center"><button type="submit">关注我</button></div>
-                </form>
-		
+  <head>
+    <meta charset="UTF-8">
+    <title>内容中心</title>
+    <link rel="stylesheet" href="/simple_style.css">
+    <link rel="icon" href="/favicon.ico">
+  </head>
+  <body>
+    <div class="page">
+      <div class="container">
+        <div class="topbar">
+          <div class="brand">
+            <img src="/favicon.ico" alt="logo">
+            <div>
+              <span class="title">内容中心</span>
+              <span class="desc">下载 · 上传 · 查看上传列表 · 旧版素材展示</span>
+            </div>
+          </div>
+          <div class="nav">
+            <a class="btn secondary" href="/simple_index.html">返回欢迎页</a>
+            <a class="btn secondary" href="/metrics">Metrics</a>
+          </div>
         </div>
-    </body>
+
+        <div class="hero">
+          <h1>你已登录</h1>
+          <p>这里是登录后可访问的内容中心。你可以下载示例文件，上传文本内容，并体验旧版素材页（图片/视频/粉丝页）。</p>
+        </div>
+
+        <div class="card">
+          <h3>下载示例内容</h3>
+          <div class="nav">
+            <a class="btn" href="/download?name=example_readme.txt">下载 example_readme.txt</a>
+            <a class="btn" href="/download?name=example_notes.md">下载 example_notes.md</a>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>上传文本文件</h3>
+          <p class="hint">仅支持 .txt / .md，建议不超过 1MB。</p>
+          <form action="/upload-text" method="post">
+            <div class="row">
+              <label>文件名</label>
+              <input type="text" name="filename" placeholder="例如：my_note.txt" required="required">
+            </div>
+            <div class="row">
+              <label>内容</label>
+              <textarea name="content" placeholder="在这里输入文本内容..." required="required"></textarea>
+            </div>
+            <div class="row">
+              <button class="btn" type="submit">上传到服务器</button>
+            </div>
+          </form>
+          <div class="row">
+            <a class="btn secondary" href="/uploads-list">查看已上传文件</a>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>旧版素材展示（兼容入口）</h3>
+          <p class="hint">这些页面来自 TCP/root 的历史静态资源，用于演示静态资源与视频/图片的返回。</p>
+          <div class="grid">
+            <div class="preview">
+              <img src="/picture.gif" alt="picture">
+              <div class="cap">
+                <span class="ok">图片页</span>
+                <div class="nav" style="margin-top:10px">
+                  <a class="btn secondary" href="/picture.html">打开</a>
+                  <a class="btn secondary" href="/5">旧入口 /5</a>
+                </div>
+              </div>
+            </div>
+            <div class="preview">
+              <img src="/video.gif" alt="video">
+              <div class="cap">
+                <span class="ok">视频页</span>
+                <div class="nav" style="margin-top:10px">
+                  <a class="btn secondary" href="/video.html">打开</a>
+                  <a class="btn secondary" href="/6">旧入口 /6</a>
+                </div>
+              </div>
+            </div>
+            <div class="preview">
+              <img src="/test1.jpg" alt="fans">
+              <div class="cap">
+                <span class="ok">粉丝页</span>
+                <div class="nav" style="margin-top:10px">
+                  <a class="btn secondary" href="/fans.html">打开</a>
+                  <a class="btn secondary" href="/7">旧入口 /7</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
 </html>

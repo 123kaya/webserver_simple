@@ -36,9 +36,15 @@ Socket::Socket(const int fd) : fd_(fd)
 
 Socket::~Socket() noexcept
 {
+    close();
+}
+
+void Socket::close() noexcept
+{
     if (fd_ >= 0)
     {
         ::close(fd_);
+        fd_ = -1;
     }
 }
 

@@ -2,16 +2,34 @@
 <html>
     <head>
         <meta charset="UTF-8">
-        <title>awsl</title>
+        <title>视频页</title>
+        <link rel="stylesheet" href="/simple_style.css">
+        <link rel="icon" href="/favicon.ico">
     </head>
-    <body><br/>
-<br/>
-<div align="center"><font size="5"> <strong>你居然想看视频，不想关注我</strong></font></div>
-<br/>
+    <body>
+      <div class="page">
+        <div class="container">
+          <div class="topbar">
+            <div class="brand">
+              <img src="/video.gif" alt="video">
+              <div>
+                <span class="title">视频页</span>
+                <span class="desc">展示 TCP/root 的视频资源</span>
+              </div>
+            </div>
+            <div class="nav">
+              <a class="btn secondary" href="/welcome.html">返回内容中心</a>
+            </div>
+          </div>
 
-<br/>
-<br/>
-<div align="center"><video width="906" height="506" controls>
-    <source src="xxx.mp4" type="video/mp4">
-</video></div>
+          <div class="card">
+            <p class="hint">资源文件：<span class="ok">xxx.mp4</span>。如果浏览器无法播放，请确认服务端返回的 Content-Type 为 video/mp4。</p>
+          </div>
+          <div class="card">
+            <video controls style="width:100%;border-radius:14px;border:1px solid var(--line);background:#000">
+              <source src="/xxx.mp4" type="video/mp4">
+            </video>
+          </div>
+        </div>
+      </div>
 </html>

@@ -1,325 +1,253 @@
-# C++ WebServer（重构升级版）
+# C++ WebServer
 
-[![C++17](https://img.shields.io/badge/C%2B%2B-17-blue.svg)](https://en.cppreference.com/w/cpp/17)
-[![Linux](https://img.shields.io/badge/Linux-pthread%20%2B%20epoll-orange.svg)](https://man7.org/linux/man-pages/man7/epoll.7.html)
-[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+## 1. 这个项目是做什么的？
 
-> **项目定位**：基于现有TCP目录（初级实现）进行架构重构与工程化升级，在保留核心功能（单Reactor、epoll ET触发等）的同时，提升代码可读性、可维护性和生产级质量。
+- 这是一个基于 Linux `epoll` 的 C++ WebServer。
+- 项目采用**单 Reactor + 线程池**模型：
+  - 主线程负责网络事件（接收连接、读写 socket）。
+  - 工作线程负责业务逻辑（例如登录注册、文件上传下载等）。
+- 项目已经具备可演示能力：HTTP/1.1、Keep-Alive、登录态、上传下载、监控指标、自动化测试。
+- 当前还处于开发阶段，功能有待深度测试和完善
 
----
+## 2. 你能学到什么？
 
-## 📋 项目概述
+- 如何用 `epoll` 搭建事件驱动服务器。
+- 如何把“网络层”和“业务层”拆开，避免代码耦合。
+- 如何用线程池提升吞吐并保证同连接响应顺序。
+- 如何做基础工程化：配置、日志、指标、测试、压测脚本。
 
-### 为什么需要重构？
+## 3. 先跑起来（最重要）
 
-本项目基于一个功能完整但架构欠佳的WebServer实现（位于`TCP/`目录），该实现具备：
-- ✅ 单Reactor事件循环
-- ✅ epoll LT/ET双模式支持
-- ✅ HTTP/1.1基础解析
-- ✅ 线程池与定时器
-- ✅ 数据库连接池
+### 3.1 环境要求
 
-但存在以下问题：
-- ❌ 代码耦合严重（`http_conn`类700+行，混合协议解析、业务逻辑、数据库操作）
-- ❌ 全局状态过多（大量静态变量和全局函数）
-- ❌ 资源管理不规范（手动`new`/`delete`）
-- ❌ 测试覆盖不足（无单元测试）
-- ❌ 配置硬编码（缺少配置文件支持）
+- Linux（WSL 也可以）
+- CMake >= 3.16
+- C++17 编译器
+- vcpkg（本项目依赖通过 `vcpkg.json` 管理）
 
-**本项目的目标**：通过系统性重构，打造一个**高可读、高可维护、生产级**的WebServer。
+### 3.2 配置 vcpkg
 
----
-
-## 🎯 核心目标
-
-### 功能性目标
-- ✅ 完整保留TCP目录的核心功能
-- ✅ 支持HTTP/1.1 GET/POST/Keep-Alive
-- ✅ 支持静态文件服务
-- ✅ 支持epoll ET/LT模式切换
-
-### 质量性目标
-- ✅ 模块职责清晰（网络、协议、业务分离）
-- ✅ RAII资源管理（智能指针、自动释放）
-- ✅ 单元测试覆盖率>80%
-- ✅ 无内存泄漏（valgrind验证）
-
-### 工程性目标
-- ✅ JSON配置文件支持
-- ✅ 结构化日志（spdlog）
-- ✅ Prometheus指标监控
-- ✅ CMake构建系统
-
----
-
-## 🏗️ 架构设计
-
-### 重构前后对比
-
-#### 重构前（TCP目录）
-```mermaid
-graph LR
-    A[main.cpp] --> B[WebServer]
-    B --> C[http_conn<br/>700+行巨型类]
-    C --> D[MySQL查询]
-    C --> E[HTML渲染]
-    C --> F[业务逻辑]
-    style C fill:#ff6b6b
-```
-
-**问题**：所有职责混在一起，难以维护和测试
-
-#### 重构后（目标架构）
-```mermaid
-graph TB
-    subgraph "网络层"
-        EL[EventLoop] --> TC[TcpConnection]
-        TC --> BUF[Buffer]
-        EL --> CH[Channel]
-        EL --> EP[Epoller]
-    end
-    
-    subgraph "协议层"
-        HR[HttpRequest] --> HC[HttpContext]
-        HRS[HttpResponse] --> HC
-        HC --> RT[Router]
-    end
-    
-    subgraph "业务层"
-        TP[ThreadPool] --> UC[UserController]
-        TP --> SFC[StaticFileController]
-    end
-    
-    EL --> HC
-    RT --> TP
-    UC --> DB[(Database)]
-    
-    style EL fill:#4ecdc4
-    style HC fill:#4ecdc4
-    style TP fill:#4ecdc4
-```
-
-**优势**：职责清晰，易于扩展和测试
-
----
-
-## 📁 项目结构
-
-```
-webserver/
-├── TCP/                    # 原始实现（参考）
-│   ├── http/              # HTTP解析（待重构）
-│   ├── threadpool/        # 线程池（待重构）
-│   ├── timer/             # 定时器（待重构）
-│   └── ...
-│
-├── src/                    # 新实现（重构目标）
-│   ├── common/            # ✅ 通用组件（M1已完成）
-│   │   ├── mutex.h
-│   │   ├── blocking_queue.h
-│   │   └── thread_pool.h
-│   │
-│   ├── net/               # 🔄 网络层（M2进行中）
-│   │   ├── epoller.h      # epoll封装
-│   │   ├── channel.h      # 事件通道
-│   │   ├── event_loop.h   # 事件循环
-│   │   └── tcp_connection.h
-│   │
-│   ├── http/              # ⏳ HTTP层（M3规划中）
-│   │   ├── http_request.h
-│   │   ├── http_response.h
-│   │   └── http_router.h
-│   │
-│   ├── server/            # ⏳ 应用层
-│   ├── storage/           # ⏳ 数据存储
-│   ├── monitor/           # ⏳ 监控日志
-│   └── config/            # ⏳ 配置管理
-│
-├── tests/                  # 测试代码
-│   ├── unit/              # 单元测试
-│   └── integration/       # 集成测试
-│
-├── config/                 # 配置文件
-│   ├── dev.json
-│   └── prod.json
-│
-└── benchmarks/             # 性能测试
-    └── wrk/
-```
-
----
-
-## 🚀 快速开始
-
-### 当前状态
-
-#### ✅ 已完成（M1）
-- 并发基础组件（`src/common/`）
-  - `Mutex` / `LockGuard` / `UniqueLock`
-  - `ConditionVariable`
-  - `BlockingQueue`
-  - `ThreadPool`
-
-#### 🔄 进行中（M2）
-- 网络层重构（`src/net/`）
-  - `Epoller` 封装
-  - `Channel` 事件分发
-  - `EventLoop` 事件循环
-
-#### ⏳ 规划中
-- M3: HTTP协议层
-- M4: 工程化增强
-- M5: 性能优化
-
-### 构建与测试
+项目在 CMake 顶层会检查 `CMAKE_TOOLCHAIN_FILE` 或环境变量 `VCPKG_ROOT`。\
+推荐设置 `VCPKG_ROOT`：
 
 ```bash
-# 构建
-cmake -B build -DCMAKE_BUILD_TYPE=Debug
+export VCPKG_ROOT=/path/to/vcpkg
+```
+
+### 3.3 编译
+
+```bash
+cd /home/djw/webserver
+cmake -S . -B build \
+  -DCMAKE_BUILD_TYPE=Debug \
+  -DCMAKE_TOOLCHAIN_FILE=$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake
 cmake --build build -j$(nproc)
-
-# 运行测试
-ctest --test-dir build --output-on-failure
-
-# 运行Echo Server（M2完成后）
-./build/bin/echo_server
 ```
 
-### 与TCP目录对比
+### 3.4 启动服务
 
 ```bash
-# 旧版（TCP目录）
-cd TCP && make && ./server -p 9006
-
-# 新版（开发中）
-cd build && ./bin/webserver --config ../config/dev.json
+export WEBSERVER_DB_PASSWORD='你的密码'
+./build/bin/webserver --config ./config/dev.json
 ```
 
----
+看到这行说明启动成功：
 
-## 📊 里程碑
-
-| 阶段 | 范围 | 状态 | DoD |
-|------|------|------|-----|
-| **M1** | 并发基础组件 | ✅ 完成 | 单元测试通过，竞态修复 |
-| **M2** | 网络层重构 | 🔄 进行中 | Echo Server可运行，1000并发压测 |
-| **M3** | HTTP协议层 | ⏳ 规划中 | 支持GET/POST/静态文件 |
-| **M4** | 工程化增强 | ⏳ 规划中 | 配置/日志/监控完善 |
-| **M5** | 性能优化 | ⏳ 规划中 | QPS不低于TCP基线 |
-
-详细DoD参见 [endTarget.md](endTarget.md)
-
----
-
-## 🔍 技术亮点
-
-### 1. Reactor模式 + epoll ET
-```cpp
-// 边缘触发模式，减少系统调用
-event.events = EPOLLIN | EPOLLET | EPOLLRDHUP;
-epoll_ctl(epollfd, EPOLL_CTL_ADD, fd, &event);
-
-// 必须一次性读完数据
-while (true) {
-    ssize_t n = read(fd, buffer, sizeof(buffer));
-    if (n == -1 && errno == EAGAIN) break;
-    if (n <= 0) return false;
-}
+```text
+HTTP server listening on 0.0.0.0:8080
 ```
 
-### 2. 时间轮定时器（O(1)复杂度）
-```cpp
-// 相比TCP目录的升序链表O(n)，性能显著提升
-class TimerWheel {
-    std::vector<std::list<TimerPtr>> wheel_;
-    void onTick();  // 每次tick处理到期定时器
-};
+### 3.5 打开页面
+
+- 浏览器访问：`http://127.0.0.1:8080/simple_index.html`
+- 受保护页面（例如 `/welcome.html`）未登录会回到欢迎页。
+
+![alt text](display/image.png)
+![alt text](display/image1.png)
+![alt text](display/image2.png)
+
+### 3.6 运行测试
+
+```bash
+# 全部测试
+ctest --test-dir build --output-on-failure
 ```
 
-### 3. RAII资源管理
-```cpp
-// 自动管理连接生命周期
-auto conn = std::make_shared<TcpConnection>(loop, fd);
-conn->onClose([]() { /* 自动清理 */ });
+```Shell
+# 查看测试文件
+ctest --test-dir build -N 
+
+# 执行单个测试
+ctest --test-dir build -R "测试名字" --output-on-failure
 ```
 
-### 4. 配置驱动
-```json
-{
-  "server": {
-    "port": 9006,
-    "epoll_mode": "ET",
-    "thread_pool_size": 8
-  }
-}
+<br />
+
+### 3.7 运行压测矩阵
+
+```bash
+python3 ./scripts/benchmark_matrix.py --clients 10500 --seconds 5 --start-port 28080
 ```
 
----
+> 脚本会自动测试 Debug/Release 与 log/metrics 开关组合，并打印表格。
 
-## 📈 性能目标
+## 4. 常见问题（新手高频）
 
-| 指标 | TCP目录基线 | 新版目标 | 测量工具 |
-|------|-------------|----------|----------|
-| QPS | ~50,000 | ≥50,000 | webbench |
-| P99延迟 | <20ms | <10ms | wrk |
-| 并发连接 | 10,000+ | 10,000+ | 自定义测试 |
-| 内存占用 | 稳定 | 稳定（无泄漏） | valgrind |
+### 4.1 `vcpkg manifest mode requires CMAKE_TOOLCHAIN_FILE or VCPKG_ROOT`
 
-*注：具体数值待M3完成后实测填充*
+- 原因：vcpkg 工具链没配置。
+- 解决：设置 `VCPKG_ROOT` 或显式传 `-DCMAKE_TOOLCHAIN_FILE=...`。
 
----
+### 4.2 `DB not configured`
 
-## 🛠️ 技术栈
+- 原因：
+  - `database.enabled=true` 但数据库不可用，或
+  - 没提供密码环境变量。
+- 解决：
+  - 设置密码：`export WEBSERVER_DB_PASSWORD='你的密码'`
+  - 或在配置里临时关闭 DB：`database.enabled=false`
 
-- **语言**：C++17
-- **构建**：CMake 3.16+
-- **包管理**：vcpkg
-- **测试**：GoogleTest
-- **日志**：spdlog（计划引入）
-- **配置**：nlohmann-json（计划引入）
-- **监控**：prometheus-cpp（计划引入）
-- **平台**：Linux（epoll）
+### 4.3 benchmark 报 `server did not start normally`
 
----
+- 常见原因：端口冲突、旧进程未退出、日志路径不可写。
+- 建议：
+  - 换端口段：`--start-port 28080`
+  - 查看端口：`ss -ltnp | grep 28080`
+  - 脚本现在会输出启动失败 stderr，可直接定位原因。
 
-## 📚 文档
+## 5. 配置文件怎么读？
 
-- **[endTarget.md](endTarget.md)** - 详细的目标架构与重构计划
-- **docs/architecture.md** - 架构设计文档（待编写）
-- **docs/api-reference.md** - API参考手册（待编写）
-- **docs/benchmark.md** - 性能测试报告（待编写）
+项目主要配置在 `config/dev.json` 和 `config/bench.json`。
 
----
+### 5.1 `server`
 
-## 🤝 贡献指南
+- `ip` / `port`：监听地址和端口。
+- `doc_root`：静态资源根目录（默认 `./TCP/root`）。
+- `listen_mode`：当前只支持 `LT`。
+- `conn_mode`：当前只支持 `ET`。
 
-### 开发流程
-1. 从`dev`分支创建功能分支
-2. 实现功能并编写单元测试
-3. 确保所有测试通过
-4. 提交PR并等待代码审查
+> 注意：代码会校验这两个模式，配错会直接抛异常。
 
-### 代码规范
-- 遵循Google C++ Style Guide
-- 使用`clang-format`格式化代码
-- 每个公共API必须有注释
-- 新功能必须包含测试
+### 5.2 `log`
 
----
+- `enabled`：日志开关。
+- `level`：日志级别。
+- `file_path`：日志基准文件名（实际写入会追加时间戳并轮转）。
 
-## 📝 许可证
+### 5.3 `metrics`
 
-MIT License
+- `enabled`：是否开启指标。
+- `path`：指标路径，默认 `/metrics`。
 
----
+### 5.4 `database`
 
-## 🙏 致谢
+- `enabled`：是否启用数据库能力。
+- `host/port/username/database/protocol/pool_size`：连接参数。
+- `password_env`：从哪个环境变量读取密码。
 
-- 原始实现：[TinyWebServer](https://github.com/qinguoyi/TinyWebServer)
-- 参考设计：Muduo网络库
-- 灵感来源：Nginx、Netty
+### 5.5 `worker_pool`
 
----
+- `enabled`：是否启用线程池。
+- `size`：线程数。
+- `queue_limit`：队列上限，防止任务无限堆积。
 
-**最后更新**：2026-04-21  
-**项目状态**：M2阶段进行中
+## 6. 已实现接口（按“能直接试”来理解）
+
+| 方法   | 路径                                  | 说明                    | 是否需要登录 |
+| ---- | ----------------------------------- | --------------------- | ------ |
+| POST | `/echo`                             | 回显请求体                 | 否      |
+| GET  | `/metrics`（可配）                      | 导出 Prometheus 格式文本    | 否（开启时） |
+| POST | `/2CGISQL.cgi`                      | 登录                    | 否      |
+| POST | `/3CGISQL.cgi`                      | 注册                    | 否      |
+| GET  | `/download?name=example_readme.txt` | 下载白名单文件               | 是      |
+| POST | `/upload-text`                      | 上传文本（form-urlencoded） | 是      |
+| GET  | `/uploads-list`                     | 查看上传文件列表              | 是      |
+
+上传限制：
+
+- 最大 1MB。
+- 文件名长度和路径安全校验。
+- 仅允许 `.txt` / `.md` 后缀。
+
+## 7. 项目目录（初学者导览）
+
+```text
+webserver/
+├── CMakeLists.txt
+├── vcpkg.json
+├── README.md
+├── endTarget.md
+├── product.md
+├── task_future.md
+├── config/
+├── scripts/
+├── src/
+├── tests/
+└── TCP/
+```
+
+### 7.1 根目录文件
+
+- `CMakeLists.txt`：顶层构建入口，检查 vcpkg 工具链，加载 `src/` 与 `tests/`。
+- `vcpkg.json`：第三方依赖列表。
+- `endTarget.md`：项目终态目标与待补齐清单。
+- `product.md`：面试问答文档。
+- `task_future.md`：阶段任务计划。
+
+### 7.2 `src/`（核心代码）
+
+- `main.cpp`：程序入口（读配置、初始化日志/DB/线程池、启动服务器、优雅退出）。
+- `echo_server_main.cpp`：简化版 echo 示例入口。
+
+#### `src/common/`
+
+- 并发基础组件：锁、条件变量、阻塞队列、线程池、时间轮、状态码。
+
+#### `src/net/`
+
+- 网络层封装：`Socket`、`Epoller`、`Channel`、`EventLoop`、`Acceptor`、`TcpConnection`、`Buffer`。
+- 这里是 Reactor 主链路核心。
+
+#### `src/http/`
+
+- HTTP 解析与响应：`HttpRequest`、`HttpResponse`、`HttpContext`。
+- `HttpRouter` 负责路由映射。
+- `HttpServer` 负责业务编排（鉴权、上传下载、登录注册、线程池调度、顺序回写）。
+
+#### `src/storage/`
+
+- `DbPool`：数据库连接池（RAII Handle）。
+- `MySqlxConnection`：MySQL X 协议连接实现。
+
+#### `src/monitor/`
+
+- `Logger`：日志系统（开关、异步、轮转）。
+- `Metrics`：指标计数与导出文本。
+
+#### `src/config/`
+
+- 统一读取 JSON 配置并做字段合法性校验。
+
+## 8. 测试现状
+
+- `ctest -N` 可看到当前总计 26 个测试。
+- 覆盖方向包括：
+  - 并发基础组件。
+  - 网络层组件。
+  - HTTP 解析与路由。
+  - 集成链路（登录注册、线程池顺序性、触发模式、metrics、net echo）。
+
+## 9. 性能结果如何看？
+
+- 当前项目提供 `scripts/benchmark_matrix.py` 做矩阵压测。
+- 重点不是“单一 QPS 数字”，而是“在相同口径下比较构建模式和开关影响”。
+- 你可以重点观察：
+  - Debug vs Release
+  - `log` 关
+  - `metrics` 关
+  - failed 请求数是否为 0
+
+<br />
+
+最后更新：2026-04-21
+
