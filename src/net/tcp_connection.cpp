@@ -7,6 +7,7 @@
 #include <fcntl.h>
 #include <stdexcept>
 #include <sys/mman.h>
+#include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/uio.h>
 
@@ -233,9 +234,15 @@ void TcpConnection::handleClose()
 
 void TcpConnection::handleError()
 {
-    const int err = errno;
-    if (err == EAGAIN || err == EWOULDBLOCK || err == EINTR)
+    int err = 0;
+    socklen_t len = sizeof(err);
+    if (::getsockopt(channel_->fd(), SOL_SOCKET, SO_ERROR, &err, &len) < 0)
     {
+        err = errno;
+    }
+    if (err == 0 || err == EAGAIN || err == EWOULDBLOCK || err == EINTR || err == ENOTCONN || err == EBADF)
+    {
+        handleClose();
         return;
     }
     webserver::monitor::Logger::error(std::string("TcpConnection error: ") + std::strerror(err));

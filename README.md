@@ -87,6 +87,9 @@ ctest --test-dir build -R "测试名字" --output-on-failure
 
 ```bash
 python3 ./scripts/benchmark_matrix.py --clients 10500 --seconds 5 --start-port 28080
+
+# 单测
+./TCP/test_pressure/webbench-1.5/webbench -c 10000 -t 10 http://127.0.0.1:8080
 ```
 
 > 脚本会自动测试 Debug/Release 与 log/metrics 开关组合，并打印表格。
@@ -250,4 +253,3 @@ webserver/
 <br />
 
 最后更新：2026-04-21
-
