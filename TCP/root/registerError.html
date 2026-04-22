@@ -3,20 +3,45 @@
     <head>
         <meta charset="UTF-8">
         <title>Sign up</title>
+        <link rel="stylesheet" href="/simple_style.css">
+        <link rel="icon" href="/favicon.ico">
     </head>
     <body>
-<br/>
-<br/>
-    <div align="center"><font size="5"> <strong>注册</strong></font></div>
-    <br/>
-        <div class="login">
-                <form action="3CGISQL.cgi" method="post">
-                        <div align="center"><input type="text" name="user" placeholder="用户名" required="required"></div><br/>
-                        <div align="center"><input type="password" name="password" placeholder="用户密码" required="required"></div><br/>
-                        <div align="center"><button type="submit">注册</button></div>
-                </form>
-		<div  align="center">提示：该用户名被注册.</div>
+      <div class="page">
+        <div class="container">
+          <div class="topbar">
+            <div class="brand">
+              <img src="/register.gif" alt="register">
+              <div>
+                <span class="title">注册失败</span>
+                <span class="desc">用户名已被注册</span>
+              </div>
+            </div>
+            <div class="nav">
+              <a class="btn secondary" href="/simple_register.html">返回新版注册</a>
+              <a class="btn secondary" href="/simple_index.html">返回欢迎页</a>
+            </div>
+          </div>
+
+          <div class="card">
+            <p class="warn">提示：该用户名已被注册，请更换用户名。</p>
+          </div>
+          <div class="card">
+            <form action="3CGISQL.cgi" method="post">
+              <div class="row">
+                <label>用户名</label>
+                <input type="text" name="user" placeholder="用户名" required="required">
+              </div>
+              <div class="row">
+                <label>密码</label>
+                <input type="password" name="password" placeholder="用户密码" required="required">
+              </div>
+              <div class="row">
+                <button class="btn" type="submit">重新注册</button>
+              </div>
+            </form>
+          </div>
         </div>
+      </div>
     </body>
 </html>
-

@@ -1,5 +1,7 @@
 #include "config/config.h"
 
+#include <algorithm>
+#include <cctype>
 #include <cstdlib>
 #include <fstream>
 #include <stdexcept>
@@ -27,11 +29,17 @@ Config Config::loadFromFile(const std::string &path)
             cfg.server_.port = requirePort(s.at("port").get<int>());
         if (s.contains("doc_root"))
             cfg.server_.doc_root = s.at("doc_root").get<std::string>();
+        if (s.contains("listen_mode"))
+            cfg.server_.listen_mode = requireListenMode(s.at("listen_mode").get<std::string>());
+        if (s.contains("conn_mode"))
+            cfg.server_.conn_mode = requireConnMode(s.at("conn_mode").get<std::string>());
     }
 
     if (cfg.raw_.contains("log"))
     {
         const auto &l = cfg.raw_.at("log");
+        if (l.contains("enabled"))
+            cfg.log_.enabled = l.at("enabled").get<bool>();
         if (l.contains("level"))
             cfg.log_.level = l.at("level").get<std::string>();
         if (l.contains("file_path"))
@@ -70,6 +78,17 @@ Config Config::loadFromFile(const std::string &path)
             cfg.database_.pool_size = requirePositiveSize(d.at("pool_size").get<int>());
     }
 
+    if (cfg.raw_.contains("worker_pool"))
+    {
+        const auto &w = cfg.raw_.at("worker_pool");
+        if (w.contains("enabled"))
+            cfg.worker_pool_.enabled = w.at("enabled").get<bool>();
+        if (w.contains("size"))
+            cfg.worker_pool_.size = requirePositiveSize(w.at("size").get<int>());
+        if (w.contains("queue_limit"))
+            cfg.worker_pool_.queue_limit = requirePositiveSize(w.at("queue_limit").get<int>());
+    }
+
     if (cfg.database_.password.empty() && !cfg.database_.password_env.empty())
     {
         const char *env = std::getenv(cfg.database_.password_env.c_str());
@@ -80,6 +99,32 @@ Config Config::loadFromFile(const std::string &path)
     }
 
     return cfg;
+}
+
+std::string Config::normalizeMode(std::string mode)
+{
+    std::transform(mode.begin(), mode.end(), mode.begin(), [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
+    return mode;
+}
+
+std::string Config::requireListenMode(std::string mode)
+{
+    mode = normalizeMode(std::move(mode));
+    if (mode != "LT")
+    {
+        throw std::invalid_argument("only listen_mode=LT is supported");
+    }
+    return mode;
+}
+
+std::string Config::requireConnMode(std::string mode)
+{
+    mode = normalizeMode(std::move(mode));
+    if (mode != "ET")
+    {
+        throw std::invalid_argument("only conn_mode=ET is supported");
+    }
+    return mode;
 }
 
 uint16_t Config::requirePort(const int v)

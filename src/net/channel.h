@@ -27,9 +27,37 @@ class Channel final : public webserver::common::noncopyable
     void setErrorCallback(EventCallback cb) { errorCallback_ = std::move(cb); }
 
     int fd() const { return fd_; }
-    uint32_t events() const { return events_; }
+    uint32_t events() const
+    {
+        uint32_t ev = events_;
+        if (edge_triggered_)
+        {
+            ev |= EPOLLET;
+        }
+        if (one_shot_)
+        {
+            ev |= EPOLLONESHOT;
+        }
+        return ev;
+    }
     uint32_t revents() const { return revents_; }
     void setRevents(uint32_t revents) { revents_ = revents; }
+    void setEdgeTriggered(bool on)
+    {
+        edge_triggered_ = on;
+        if (!isNoneEvent())
+        {
+            update();
+        }
+    }
+    void setOneShot(bool on)
+    {
+        one_shot_ = on;
+        if (!isNoneEvent())
+        {
+            update();
+        }
+    }
 
     bool isNoneEvent() const { return events_ == kNoneEvent; }
     bool isWriting() const { return (events_ & kWriteEvent) != 0; }
@@ -39,6 +67,7 @@ class Channel final : public webserver::common::noncopyable
     void enableWriting();
     void disableWriting();
     void disableAll();
+    void rearm();
 
   private:
     void update();
@@ -51,6 +80,8 @@ class Channel final : public webserver::common::noncopyable
     int fd_{-1};
     uint32_t events_{kNoneEvent};
     uint32_t revents_{kNoneEvent};
+    bool edge_triggered_{false};
+    bool one_shot_{false};
 
     EventCallback readCallback_;
     EventCallback writeCallback_;

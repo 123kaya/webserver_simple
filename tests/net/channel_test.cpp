@@ -37,4 +37,12 @@ TEST(ChannelTest, DispatchCallbacksByEventType)
     EXPECT_EQ(close_count.load(), 1);
 }
 
+TEST(ChannelTest, EventMaskContainsOneShotWhenEnabled)
+{
+    Channel channel(nullptr, 43);
+    channel.setOneShot(true);
+    channel.enableReading();
+    EXPECT_NE((channel.events() & EPOLLONESHOT), 0u);
+}
+
 } // namespace webserver::net

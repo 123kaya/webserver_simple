@@ -6,6 +6,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <vector>
 
 #include "common/noncopyable.h"
 #include "net/buffer.h"
@@ -33,8 +34,8 @@ class TcpConnection final : public std::enable_shared_from_this<TcpConnection>, 
         kDisconnected
     };
 
-    TcpConnection(EventLoop *loop, std::string name, int sockfd, const sockaddr_in &peer_addr);
-    ~TcpConnection() = default;
+    TcpConnection(EventLoop *loop, std::string name, int sockfd, const sockaddr_in &peer_addr, bool edge_triggered = false);
+    ~TcpConnection();
 
     EventLoop *getLoop() const { return loop_; }
     const std::string &name() const { return name_; }
@@ -46,6 +47,7 @@ class TcpConnection final : public std::enable_shared_from_this<TcpConnection>, 
     void setCloseCallback(CloseCallback cb) { closeCallback_ = std::move(cb); }
 
     void send(const std::string &data);
+    void sendFile(const std::string &header, const std::string &file_path);
     void shutdown();
     void forceClose();
 
@@ -59,6 +61,11 @@ class TcpConnection final : public std::enable_shared_from_this<TcpConnection>, 
     void handleError();
 
     void sendInLoop(const std::string &data);
+    void sendFileInLoop(const std::string &header, const std::string &file_path);
+    bool writeFileInLoop();
+    void clearFileSendState();
+    bool fillFileStreamChunk();
+    void clearFileStreamState();
     void shutdownInLoop();
 
     EventLoop *loop_{nullptr};
@@ -70,6 +77,26 @@ class TcpConnection final : public std::enable_shared_from_this<TcpConnection>, 
 
     Buffer input_buffer_;
     Buffer output_buffer_;
+
+    struct FileSendState
+    {
+        bool active{false};
+        int fd{-1};
+        void *mapped{nullptr};
+        size_t file_size{0};
+        size_t file_sent{0};
+        std::string header;
+        size_t header_sent{0};
+    } file_send_;
+
+    struct FileStreamState
+    {
+        bool active{false};
+        int fd{-1};
+        size_t file_size{0};
+        size_t file_sent{0};
+        std::vector<char> chunk;
+    } file_stream_;
 
     ConnectionCallback connectionCallback_;
     MessageCallback messageCallback_;

@@ -16,7 +16,8 @@ class HttpResponse
         k400BadRequest = 400,
         k404NotFound = 404,
         k405MethodNotAllowed = 405,
-        k500InternalServerError = 500
+        k500InternalServerError = 500,
+        k503ServiceUnavailable = 503
     };
 
     void setStatusCode(StatusCode code) { status_code_ = code; }
@@ -27,6 +28,7 @@ class HttpResponse
 
     void addHeader(std::string key, std::string value);
     void setContentType(const std::string &type);
+    void setContentLength(size_t n) { content_length_override_ = n; has_content_length_override_ = true; }
     void setBody(std::string body);
 
     std::string toString() const;
@@ -38,6 +40,8 @@ class HttpResponse
     bool close_connection_{false};
     std::unordered_map<std::string, std::string> headers_;
     std::string body_;
+    bool has_content_length_override_{false};
+    size_t content_length_override_{0};
 };
 
 } // namespace webserver::http
