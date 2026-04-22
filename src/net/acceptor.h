@@ -26,6 +26,7 @@ class Acceptor final : public webserver::common::noncopyable
     void setNewConnectionCallback(NewConnectionCallback cb) { newConnectionCallback_ = std::move(cb); }
 
     void listen();
+    void stop();
     bool listening() const { return listening_; }
 
   private:

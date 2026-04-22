@@ -3,24 +3,44 @@
     <head>
         <meta charset="UTF-8">
         <title>WebServer</title>
+        <link rel="stylesheet" href="/simple_style.css">
+        <link rel="icon" href="/favicon.ico">
     </head>
     <body>
-    <br/>
-    <br/>
-    <div align="center"><font size="5"> <strong>欢迎访问</strong></font></div>
-	<br/>
-		<br/>
-		<form action="0" method="post">
- 			<div align="center"><button type="submit">新用户</button></div>
-                </form>
-		<br/>
-                <form action="1" method="post">
-                        <div align="center"><button type="submit" >已有账号</button></div>
-                </form>
-		
-		
+      <div class="page">
+        <div class="container">
+          <div class="topbar">
+            <div class="brand">
+              <img src="/favicon.ico" alt="logo">
+              <div>
+                <span class="title">旧版入口（兼容页）</span>
+                <span class="desc">保留 TCP/root 的历史交互入口</span>
+              </div>
+            </div>
+            <div class="nav">
+              <a class="btn secondary" href="/simple_index.html">返回新版欢迎页</a>
+            </div>
+          </div>
+
+          <div class="hero">
+            <h2>欢迎访问</h2>
+            <p>这个页面来自 TCP/root 的旧版入口。点击按钮会跳转到旧版注册/登录页（使用数字路由）。</p>
+          </div>
+
+          <div class="card">
+            <div class="nav">
+              <form action="/0" method="post">
+                <button class="btn" type="submit">新用户（去注册）</button>
+              </form>
+              <form action="/1" method="post">
+                <button class="btn secondary" type="submit">已有账号（去登录）</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="footer">提示：新版入口为 /simple_index.html</div>
         </div>
+      </div>
     </body>
 </html>
-
 

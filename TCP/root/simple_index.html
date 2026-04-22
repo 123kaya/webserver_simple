@@ -2,21 +2,61 @@
 <html>
   <head>
     <meta charset="UTF-8">
-    <title>WebServer 功能测试入口</title>
+    <title>WebServer 欢迎页</title>
     <link rel="stylesheet" href="/simple_style.css">
+    <link rel="icon" href="/favicon.ico">
   </head>
   <body>
-    <div class="container">
-      <h1>WebServer 功能测试入口</h1>
-      <p class="hint">这里是重构版服务的简易前端入口，包含登录、注册和常见接口验证入口。</p>
-      <div class="nav">
-        <a href="/simple_login.html">登录页</a>
-        <a href="/simple_register.html">注册页</a>
-        <a href="/welcome.html">欢迎页</a>
-        <a href="/metrics" target="_blank">指标页 /metrics</a>
+    <div class="page">
+      <div class="container">
+        <div class="topbar">
+          <div class="brand">
+            <img src="/favicon.ico" alt="logo">
+            <div>
+              <span class="title">WebServer</span>
+              <span class="desc">单 Reactor + 线程池 · 登录后可用上传下载</span>
+            </div>
+          </div>
+          <div class="nav">
+            <a class="btn secondary" href="/metrics">Metrics</a>
+            <form action="/echo" method="post">
+              <input type="hidden" name="msg" value="hello">
+              <button class="btn secondary" type="submit">Echo</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="hero">
+          <h1>欢迎来到 WebServer</h1>
+          <p>这是一个 C++ 实现的 HTTP 服务器演示站点。你可以先注册并登录，然后进入内容中心进行下载、上传与查看已上传列表。</p>
+        </div>
+        <div class="card">
+          <h3>开始使用</h3>
+          <div class="nav">
+            <a class="btn" href="/simple_login.html">立即登录</a>
+            <a class="btn secondary" href="/simple_register.html">创建账号</a>
+            <a class="btn secondary" href="/judge.html">旧版入口</a>
+          </div>
+        </div>
+        <div class="card">
+          <h3>访问策略</h3>
+          <p class="hint">未登录仅允许访问欢迎页、登录页、注册页；其他页面需要登录后访问。</p>
+        </div>
+        <div class="card">
+          <h3>功能概览</h3>
+          <div class="grid">
+            <div>
+              <p class="ok">下载样例</p>
+              <p class="hint">支持下载示例文本内容，便于快速体验。</p>
+            </div>
+            <div>
+              <p class="ok">上传文本</p>
+              <p class="hint">支持上传 .txt/.md 文本文件（小文件）。</p>
+            </div>
+          </div>
+        </div>
+        <div class="footer">提示：如果登录/注册提示 DB not configured，请先配置数据库密码环境变量。</div>
       </div>
-      <hr>
-      <p class="hint">兼容 TCP 旧入口：<a href="/0">/0(注册)</a> <a href="/1">/1(登录)</a> <a href="/5">/5</a> <a href="/6">/6</a> <a href="/7">/7</a></p>
     </div>
   </body>
 </html>

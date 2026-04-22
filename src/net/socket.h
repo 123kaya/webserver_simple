@@ -18,6 +18,7 @@ class Socket final : public webserver::common::noncopyable
     ~Socket() noexcept;
 
     int fd() const noexcept { return fd_; }
+    void close() noexcept;
 
     void bindAddress(const std::string &ip, uint16_t port) const;
     void listen(int backlog = SOMAXCONN) const;
